@@ -47,7 +47,7 @@ Work strictly in order, one task at a time (WIP = 1).
     - `powerword`: Expose `pithos_pack` tool in `cmd/pw-mcp-pithos` wrapping `pithos pack`.
     - `kiln`: Implement `internal/deploy` KDP metadata generator (`pw-mcp-seo` -> `metadata.json` + Foundry state) and packager (invoking `pithos_pack` via `pw-mcp-pithos` and bundling `metadata.json` alongside the verified print-ready archive).
 
-- [ ] **1.3 — `kiln deploy` + Local Interactive HTML KDP Launch Sheet (`kiln`)**
+- [x] **1.3 — `kiln deploy` + Local Interactive HTML KDP Launch Sheet (`kiln`)** _(Merged: `kiln` PR `#50`)_
   - **Replaces:** `kiln` Tasks `5.1`, `5.4`, `5.5` (replaces ToS-risky headless `chromedp` automation with a human-gated local HTML launch sheet).
   - **Deliverables:** Entity formation checklist (`instantiate-checklist.md`) + `--entity-confirmed` gate; self-contained local `kdp-launch.html` with 1-click Copy buttons for Title, Subtitle, Description, all 7 KDP Keywords, BISAC categories, and clickable paths to `interior.pdf` & `cover.pdf`; wire `kiln deploy <book-id> --entity-confirmed` to run metadata + pack + open `kdp-launch.html` and KDP paperback setup, prompt for confirmation, and mark Foundry status `deployed`.
 
