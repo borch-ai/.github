@@ -37,7 +37,7 @@ This is the single versioned execution tracker across the **borch-ai** organizat
 
 Work strictly in order, one task at a time (WIP = 1).
 
-- [ ] **1.1 — Kiln Phase 4 Closeout (Manifest Sync + Real-Binary Smoke Test)**
+- [x] **1.1 — Kiln Phase 4 Closeout (Manifest Sync + Real-Binary Smoke Test)** _(Merged: `kiln` PR `#48`)_
   - **Replaces:** `kiln` Tasks `4.2`, `4.3`, `4.4` (`kiln forge` & mock integration test are already ~85% implemented in `main` via PR `#43`).
   - **Deliverables:** Read Pithos `manifest.json` milestones, artifact paths, and accumulated cost back into `foundry.json` so resumed `kiln forge` runs skip already-completed `brew`/`assemble` stages too; verify end-to-end with a real-binary smoke test against `pw-mcp-pithos` + `pithos --headless --dry-run`; reconcile `kiln/ROADMAP.md`.
 
