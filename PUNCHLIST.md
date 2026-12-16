@@ -7,7 +7,7 @@ This is the single versioned execution tracker across the **borch-ai** organizat
 - **Strict WIP Limit:** 1 active task at a time (at most 2 open PRs org-wide). Do not start Task N+1 until Task N is merged to `main` and local clones are back on `main`.
 - **Repository Tiers:**
   - **Tier 1 (Active — Era 1 Critical Path):** `kiln`, `pithos`, `powerword`, `lighthouse`, `.github`, `kiln-validate-pages`.
-  - **Tier 2 (Frozen until Book #1 ships):** `aeolian`, `daedalus`, `lamplighter` (Dependabot set to grouped monthly updates).
+  - **Tier 2 (Frozen until Book #1 ships — kept live, not archived):** `aeolian`, `daedalus`, `lamplighter` (Dependabot set to grouped monthly updates; `lamplighter` decoupled from publishing critical path).
   - **Tier 3 (Non-Core / Archived):** `inkling` and `clout-chaser` (personal tools; non-core), `empty-boi` (archived).
 - **Just-in-Time Planning:** Keep per-repo `ROADMAP.md` as a phase overview; do not author detailed `plans/*.md` specs more than 1 task ahead.
 - **Copilot Review Cap:** Maximum 2 review rounds per PR; fix real bugs/security issues, log nits as follow-ups, and ship.
@@ -17,61 +17,49 @@ This is the single versioned execution tracker across the **borch-ai** organizat
 
 ## Completed Foundation (Dec 2026 Recovery & Org Reset)
 
-- [x] **Org Governance Reset:** Set solo-operator ruleset (`required_approving_review_count: 0`), enabled `delete_branch_on_merge` and `allow_auto_merge` org-wide, fixed stale `Analyze (Go) / CodeQL Analysis` check context in `powerword`, archived `empty-boi`, and pruned 52 merged remote branches.
-- [x] **CI & Dependabot Standardization:** Released `.github` `v0.5.1` (Tasks 2.3 & 2.4 merged), pinned Tier 1 & Go Tier 2 repos to `v0.5.1`, bumped Go toolchain to `1.26.12` + `golang.org/x/net@v0.64.0` to clear `GO-2026-*` CVEs, switched active repos to weekly grouped Dependabot and frozen repos to monthly grouped Dependabot, and cleared the 44-PR Dependabot backlog.
-- [x] **Stalled Human PRs Cleared:**
-  - `.github`: PR `#42` (Task 2.3 Makefile shim & migration guide), PR `#43` (Task 2.4 Task-aware Go CI workflows), PR `#45` (GitHub Actions group update) — merged into `main`.
-  - `powerword`: PR `#196` (Task 5.13 `powerword doctor`), PR `#197` (Dependabot rollup), PR `#200` (MCP transport & payload bounds), PR `#211` (Go 1.26.12 / CVE / shellcheck / Dependabot hygiene) — merged into `main`.
-  - `kiln`: PR `#36` (Task 3.10 `kiln doctor`), PR `#40` (Task 3.16 `kiln validate` E2E test), PR `#45` (Task 3.19 `pw-mcp-amazon` competition signal), PR `#43` (Task 4.1 `pw-mcp-pithos` client integration), PR `#46` (Dependabot & ROADMAP reconciliation) — merged into `main`.
-  - `pithos`: PR `#114` (Task 5.47 `pithos cache`), PR `#129` (Go 1.26.12 / deps / workflow pin / weekly Dependabot) — merged into `main`.
-  - `lighthouse`: PR `#24` (Task 2.12 self-telemetry) — merged into `main`.
+- [x] **Org Governance Reset:** Set solo-operator ruleset (`required_approving_review_count: 0`), enabled `delete_branch_on_merge` and `allow_auto_merge` org-wide, fixed stale `Analyze (Go) / CodeQL Analysis` check context in `powerword`, archived `empty-boi`, and pruned 57 merged/obsolete remote branches, 93 obsolete local branches, and 9 obsolete stashes.
+- [x] **CI & Dependabot Standardization:** Released `.github` `v0.5.1` (Tasks 2.3 & 2.4 merged), pinned Tier 1 & Go Tier 2 repos to `v0.5.1`, bumped Go toolchain to `1.26.12` + `golang.org/x/net@v0.64.0` to clear `GO-2026-*` CVEs, switched active repos to weekly grouped Dependabot and frozen repos to monthly grouped Dependabot, and cleared the 43-PR stale Dependabot backlog.
+- [x] **Stalled Human PRs & Hygiene Rollups Cleared:**
+  - `.github`: PR `#42` (Task 2.3 Makefile shim & migration guide), PR `#43` (Task 2.4 Task-aware Go CI workflows), PR `#45` (GitHub Actions group update), PR `#46` (versioned `PUNCHLIST.md`) — merged into `main`.
+  - `powerword`: PR `#196` (Task 5.13 `powerword doctor`), PR `#197` (Dependabot rollup), PR `#200` (MCP transport & payload bounds), PR `#211` (Go 1.26.12 / CVE / shellcheck / Dependabot hygiene), PR `#212` (Actions rollup) — merged into `main`.
+  - `kiln`: PR `#36` (Task 3.10 `kiln doctor`), PR `#40` (Task 3.16 `kiln validate` E2E test), PR `#45` (Task 3.19 `pw-mcp-amazon` competition signal), PR `#43` (Task 4.1 `pw-mcp-pithos` client integration), PR `#46` (Dependabot & ROADMAP reconciliation), PR `#47` (Go deps rollup) — merged into `main`.
+  - `pithos`: PR `#114` (Task 5.47 `pithos cache`), PR `#129` (Go 1.26.12 / deps / workflow pin / weekly Dependabot), PR `#130` (Actions rollup), PR `#131` (Go deps rollup) — merged into `main`.
+  - `lighthouse`: PR `#24` (Task 2.12 self-telemetry), PR `#30` (Go 1.26.12 / workflow pin / Dockerfile `hadolint` fix / weekly Dependabot) — merged into `main`.
   - `daedalus`: PR `#7` (Task 1.5 duplication heuristics), PR `#11` (freeze-mode monthly Dependabot & Go 1.26.12) — merged into `main`.
-  - `aeolian`: PR `#42` (freeze-mode monthly Dependabot & Go 1.26.12) — merged into `main`.
-  - `lamplighter`: PR `#133` (Task 2.23 E2E QR tunnel test), PR `#162` (freeze-mode monthly Dependabot) — merged into `main`.
+  - `aeolian`: PR `#42` (freeze-mode monthly Dependabot & Go 1.26.12), PR `#43` (Go deps rollup) — merged into `main`.
+  - `lamplighter`: PR `#133` (Task 2.23 E2E QR tunnel test), PR `#162` (freeze-mode monthly Dependabot), PRs `#163`, `#164`, `#167`, `#168` (dependency updates) — merged into `main`.
   - `inkling`: PR `#9` (Hypothesis property tests) — merged into `main`.
+- [x] **Cross-Repo Roadmap Rethink (Dec 2026):** Audited all 8 `ROADMAP.md` files against implemented code and compressed Era 1 from 10 tasks to a lean 4-step critical path by reusing `pithos pack`, `pw-mcp-amazon` (ScaleSerp), and a zero-ban-risk local HTML KDP Launch Sheet.
 
 ---
 
-## Stage 1 (NOW): Ship Era 1 Critical Path (`Kiln -> Pithos -> KDP`)
+## Stage 1 (NOW): Lean 4-Step Critical Path to Book #1 (`Kiln -> Pithos -> KDP`)
 
-Work strictly in order, one task at a time.
+Work strictly in order, one task at a time (WIP = 1).
 
-### 1A. Wire Kiln Phase 4 (Forge Bridge to Pithos)
+- [ ] **1.1 — Kiln Phase 4 Closeout (Manifest Sync + Real-Binary Smoke Test)**
+  - **Replaces:** `kiln` Tasks `4.2`, `4.3`, `4.4` (`kiln forge` & mock integration test are already ~85% implemented in `main` via PR `#43`).
+  - **Deliverables:** Read Pithos `manifest.json` milestones, artifact paths, and accumulated cost back into `foundry.json` so resumed `kiln forge` runs skip already-completed `brew`/`assemble` stages too; verify end-to-end with a real-binary smoke test against `pw-mcp-pithos` + `pithos --headless --dry-run`; reconcile `kiln/ROADMAP.md`.
 
-- [ ] **1.1 — `kiln` Tasks 4.2 & 4.3: Foundry <-> Pithos Manifest Sync & `kiln forge` Command**
-  - **Plans:** `kiln/plans/phase_4/task_4_2_mcp_manifest_sync.md`, `kiln/plans/phase_4/task_4_3_forge_command.md`
-  - **Deliverables:** Sync `foundry.json` book state with Pithos `manifest.json` milestones and wire the end-to-end `kiln forge <book-id>` command.
+- [ ] **1.2 — Metadata + Pack (`powerword` + `kiln`, sequential)**
+  - **Replaces:** `kiln` Tasks `5.2` & `5.3` (reuses existing `pithos pack` + `pw-mcp-pdfcheck` instead of rewriting a `pdfinfo` zipper in Kiln).
+  - **Deliverables:**
+    - `powerword`: Expose `pithos_pack` tool in `cmd/pw-mcp-pithos` wrapping `pithos pack`.
+    - `kiln`: Implement `internal/deploy` KDP metadata generator (`pw-mcp-seo` -> `metadata.json` + Foundry state) and packager (invoking `pithos_pack` via `pw-mcp-pithos` and bundling `metadata.json` alongside the verified print-ready archive).
 
-- [ ] **1.2 — `kiln` Task 4.4: Kiln <-> Pithos Forge Integration Test**
-  - **Plan:** `kiln/plans/phase_4/task_4_4_forge_integration_test.md`
-  - **Deliverables:** End-to-end `//go:build integration` test verifying `validated -> forging -> forged` transition via `pw-mcp-pithos`.
+- [ ] **1.3 — `kiln deploy` + Local Interactive HTML KDP Launch Sheet (`kiln`)**
+  - **Replaces:** `kiln` Tasks `5.1`, `5.4`, `5.5` (replaces ToS-risky headless `chromedp` automation with a human-gated local HTML launch sheet).
+  - **Deliverables:** Entity formation checklist (`instantiate-checklist.md`) + `--entity-confirmed` gate; self-contained local `kdp-launch.html` with 1-click Copy buttons for Title, Subtitle, Description, all 7 KDP Keywords, BISAC categories, and clickable paths to `interior.pdf` & `cover.pdf`; wire `kiln deploy <book-id> --entity-confirmed` to run metadata + pack + open `kdp-launch.html` and KDP paperback setup, prompt for confirmation, and mark Foundry status `deployed`.
 
-### 1B. Wire Kiln Phase 5 (Deploy to KDP & Monitor BSR)
+- [ ] **1.4 — `kiln monitor` via `pw-mcp-amazon` (`powerword` + `kiln`, sequential)**
+  - **Replaces:** `kiln` Task `5.6` (uses ScaleSerp `type=product` instead of brittle Amazon HTML scraping).
+  - **Deliverables:**
+    - `powerword`: Add `get_product_bsr` tool to `cmd/pw-mcp-amazon` using ScaleSerp `type=product`.
+    - `kiln`: Wire `kiln monitor <book-id> --asin <ASIN>` to record Best Seller Rank observations in `foundry.json` for Anxiety Index calibration.
 
-- [ ] **1.3 — `kiln` Task 5.1: Entity Formation Checklist Generator**
-  - **Plan:** `kiln/plans/phase_5/task_5_1_entity_checklist.md`
-  - **Deliverables:** Generate `instantiate-checklist.md` and gate `kiln deploy` behind `--entity-confirmed`.
-
-- [ ] **1.4 — `kiln` Task 5.2: KDP Metadata Generator (`pw-mcp-seo`)**
-  - **Plan:** `kiln/plans/phase_5/task_5_2_kdp_metadata.md`
-  - **Deliverables:** Invoke `pw-mcp-seo` to generate optimized listing title, 7 KDP search keywords, and description copy; persist in Foundry state.
-
-- [ ] **1.5 — `kiln` Task 5.3: Asset Packager**
-  - **Plan:** `kiln/plans/phase_5/task_5_3_asset_packager.md`
-  - **Deliverables:** Package verified interior PDF, cover PDF, and KDP metadata into a release archive (coordinating with `pithos pack`).
-
-- [ ] **1.6 — `kiln` Tasks 5.4 & 5.5: KDP Headless Upload & `kiln deploy` Command**
-  - **Plans:** `kiln/plans/phase_5/task_5_4_kdp_upload.md`, `kiln/plans/phase_5/task_5_5_deploy_command.md`
-  - **Deliverables:** Wire entity gate + metadata + packager + uploader into `kiln deploy <book-id>`, transitioning status to `deployed`.
-
-- [ ] **1.7 — `kiln` Task 5.6: Post-Deploy BSR Monitoring (`kiln monitor`)**
-  - **Plan:** `kiln/plans/phase_5/task_5_6_bsr_monitoring.md`
-  - **Deliverables:** Implement `kiln monitor <book-id>` to record Amazon Best Seller Rank observations in `foundry.json` for Anxiety Index calibration.
-
-### 1C. Era 1 Gate
-
-- [ ] **1.8 — Ship Book #1 End-to-End (`kiln scout -> validate -> forge -> deploy`)**
-  - **Goal:** Prove the full commercial loop on a real KDP listing before unfreezing Stage 2 or Tier 2 repos.
+- [ ] **1.5 — Era 1 Gate: Ship Book #1 End-to-End**
+  - **Prep:** Optionally wire existing `pw-mcp-*` binaries into local agent MCP config for interactive scouting and cover/manuscript review.
+  - **Goal:** Run `kiln scout -> validate -> forge -> deploy -> monitor` on Book #1 and prove the full commercial loop on a real KDP listing before unfreezing Stage 2 or Tier 2 repos.
 
 ---
 
@@ -88,11 +76,11 @@ Work strictly in order, one task at a time.
 
 ---
 
-## Stage 3 (FROZEN — ERA 2+): Supporting Factories & Observability Polish
+## Stage 3 (FROZEN — ERA 2+): Supporting Factories & Selective Modernization
 
 Do not start until Books #1–#3 ship and Anxiety Index calibration data is collected:
 
-- [ ] **3.1 — `pithos` Phase 5 & 6 Closeout:** Tasks 5.48 (`pithos telemetry`) & 6.4 (interactive LLM stanza refinement).
-- [ ] **3.2 — `lighthouse` Phase 2/3:** Tasks 2.13 (queue resiliency), 3.1 (BigQuery store driver), 3.5 (stack telemetry verification).
-- [ ] **3.3 — `aeolian` Phase 3 Readiness:** Tasks 3.5, 3.8, 3.9, 3.11.
-- [ ] **3.4 — `daedalus` Phase 1 Completion:** Tasks 1.1, 1.2, 1.7, 1.8, 1.9 (`daedalus scan` end-to-end).
+- [ ] **3.1 — `pithos` Image Modernization:** Replace GCS public-read `--cref` bucket plumbing with direct inline reference-image payloads to modern multimodal image APIs; skip Phase 8 (long-form novels) & Phase 9 (`wish` SSH).
+- [ ] **3.2 — `lighthouse` Maintenance Mode:** Already feature-complete for Era 1–2 on DuckDB; add only `2.13` (graceful queue flush) when deploying to a persistent host.
+- [ ] **3.3 — `aeolian` Media Evaluation:** Keep frozen; A/B test existing FluidSynth + Ken Burns against modern generative audio/video APIs before investing in Phase 3 Go plumbing.
+- [ ] **3.4 — `daedalus` (Live / Frozen):** Revisit scope after Era 1 ships (kept live in Tier 2; focus remains strictly on Era 1 until Book #1 ships).
