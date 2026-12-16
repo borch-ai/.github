@@ -41,7 +41,7 @@ Work strictly in order, one task at a time (WIP = 1).
   - **Replaces:** `kiln` Tasks `4.2`, `4.3`, `4.4` (`kiln forge` & mock integration test are already ~85% implemented in `main` via PR `#43`).
   - **Deliverables:** Read Pithos `manifest.json` milestones, artifact paths, and accumulated cost back into `foundry.json` so resumed `kiln forge` runs skip already-completed `brew`/`assemble` stages too; verify end-to-end with a real-binary smoke test against `pw-mcp-pithos` + `pithos --headless --dry-run`; reconcile `kiln/ROADMAP.md`.
 
-- [ ] **1.2 — Metadata + Pack (`powerword` + `kiln`, sequential)**
+- [x] **1.2 — Metadata + Pack (`powerword` + `kiln`, sequential)** _(Merged: `powerword` PR `#213`, `kiln` PR `#49`)_
   - **Replaces:** `kiln` Tasks `5.2` & `5.3` (reuses existing `pithos pack` + `pw-mcp-pdfcheck` instead of rewriting a `pdfinfo` zipper in Kiln).
   - **Deliverables:**
     - `powerword`: Expose `pithos_pack` tool in `cmd/pw-mcp-pithos` wrapping `pithos pack`.
