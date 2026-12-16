@@ -51,10 +51,10 @@ Work strictly in order, one task at a time (WIP = 1).
   - **Replaces:** `kiln` Tasks `5.1`, `5.4`, `5.5` (replaces ToS-risky headless `chromedp` automation with a human-gated local HTML launch sheet).
   - **Deliverables:** Entity formation checklist (`instantiate-checklist.md`) + `--entity-confirmed` gate; self-contained local `kdp-launch.html` with 1-click Copy buttons for Title, Subtitle, Description, all 7 KDP Keywords, BISAC categories, and clickable paths to `interior.pdf` & `cover.pdf`; wire `kiln deploy <book-id> --entity-confirmed` to run metadata + pack + open `kdp-launch.html` and KDP paperback setup, prompt for confirmation, and mark Foundry status `deployed`.
 
-- [ ] **1.4 — `kiln monitor` via `pw-mcp-amazon` (`powerword` + `kiln`, sequential)**
-  - **Replaces:** `kiln` Task `5.6` (uses ScaleSerp `type=product` instead of brittle Amazon HTML scraping).
+- [x] **1.4 — `kiln monitor` via `pw-mcp-amazon` (`powerword` + `kiln`, sequential)** _(Merged: `powerword` PR `#215`, `kiln` PR `#52`)_
+  - **Replaces:** `kiln` Task `5.6` (uses Rainforest API `type=product` instead of brittle Amazon HTML scraping).
   - **Deliverables:**
-    - `powerword`: Add `get_product_bsr` tool to `cmd/pw-mcp-amazon` using ScaleSerp `type=product`.
+    - `powerword`: Add `get_product_bsr` tool to `cmd/pw-mcp-amazon` using Rainforest API `type=product`.
     - `kiln`: Wire `kiln monitor <book-id> --asin <ASIN>` to record Best Seller Rank observations in `foundry.json` for Anxiety Index calibration.
 
 - [ ] **1.5 — Era 1 Gate: Ship Book #1 End-to-End**
