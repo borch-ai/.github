@@ -74,6 +74,12 @@ Work strictly in order, one task at a time (WIP = 1).
   - **Step B:** Migrate `kiln` (pilot) and `powerword` (Task 5.14) to the shared Go Taskfile + Makefile shim using `.github@v0.5.1`.
   - **Step C:** Roll out `Taskfile.yml` to `pithos` and `lighthouse` (and Tier 2 repos when unfrozen).
 
+- [ ] **2.3 — `kiln scout` Signal Quality & Noise-Filtering Upgrades (`kiln` + `powerword`)**
+  - **Why:** First live Book #1 scouting audit surfaced zero-completion volume inflation, non-book merchandise noise (`alias=aps`), flat competition scores when `POWERWORD_AMAZON_API_KEY` is unset, and unredacted `api_key` in `pw-mcp-trends` transport errors.
+  - **Deliverables:**
+    - `kiln`: Switch Amazon Autocomplete default for the `book` segment from `alias=aps` to `alias=stripbooks` (optional secondary gift-demand pass), gate `Volume` score on actual completion count so zero-hit seeds don't get `+0.40`, add a free book-catalog competition/parody-gap check (Open Library / Google Books API), and add multi-seed batch mode + optional `--imprint-fit` LLM filter.
+    - `powerword`: Redact `api_key` query parameters from `pw-mcp-trends` error messages (matching `pw-mcp-amazon` and `pw-mcp-imagegen`).
+
 ---
 
 ## Stage 3 (FROZEN — ERA 2+): Supporting Factories & Selective Modernization
