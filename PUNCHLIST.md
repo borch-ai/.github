@@ -63,22 +63,46 @@ Work strictly in order, one task at a time (WIP = 1).
 
 ---
 
-## Stage 2 (DEFERRED UNTIL BOOK #1 SHIPS): Hardening & Taskfile Rollout
+## Stage 2 (DEFERRED UNTIL BOOK #1 SHIPS): Signal Quality, Hardening & MCP Pilot
 
-- [ ] **2.1 — `kiln` Task 3.20 (OS Keychain Secrets) & Task 4.5 (Lighthouse Audit Sync)**
+Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanly (still WIP = 1):
+
+- [ ] **2.1 — `kiln scout` Signal Quality & Noise-Filtering Upgrades (`kiln` + `powerword`)**
+  - **Why first:** Directly improves Book #2–#3 niche selection and fixes a live credential-hygiene bug (unredacted `api_key` in `pw-mcp-trends` transport errors) surfaced during the first Book #1 scouting audit.
+  - **Deliverables:**
+    - `kiln`: Switch Amazon Autocomplete default for the `book` segment from `alias=aps` to `alias=stripbooks` (optional secondary gift-demand pass), gate `Volume` score on actual completion count so zero-hit seeds don't get `+0.40`, add a free book-catalog competition/parody-gap check (Open Library / Google Books API), and add multi-seed batch mode + optional `--imprint-fit` LLM filter.
+    - `powerword`: Redact `api_key` query parameters from `pw-mcp-trends` error messages (matching `pw-mcp-amazon` and `pw-mcp-imagegen`).
+
+- [ ] **2.2 — `kiln` Task 3.20 (OS Keychain Secrets) & Task 4.5 (Lighthouse Audit Sync)**
   - **Plans:** `kiln/plans/phase_3/task_3_20_secrets_management.md`, `kiln/plans/phase_4/task_4_5_lighthouse_audit_sync.md`
-  - **Note:** `.env` auto-loading and local `audit.jsonl` already work for Era 1; land these right after Book #1 ships.
+  - **Note:** `.env` auto-loading and local `audit.jsonl` already work for Era 1; land these right after `2.1` to harden secrets and telemetry before scaling book volume.
 
-- [ ] **2.2 — Taskfile Rollout (`.github` Phase 2 Completion)**
+- [ ] **2.3 — Taskfile Rollout (`.github` Phase 2 Completion)**
+  - **Why before MCP pilot:** Finalizing the shared Go & Python Taskfiles first lets any new MCP server repo start on the org build contract on day 1 instead of migrating twice.
   - **Step A:** `.github` Task 2.5 — Shared Python Taskfile (`plans/phase_2/task_2_5_shared_python_taskfile.md`).
   - **Step B:** Migrate `kiln` (pilot) and `powerword` (Task 5.14) to the shared Go Taskfile + Makefile shim using `.github@v0.5.1`.
   - **Step C:** Roll out `Taskfile.yml` to `pithos` and `lighthouse` (and Tier 2 repos when unfrozen).
 
-- [ ] **2.3 — `kiln scout` Signal Quality & Noise-Filtering Upgrades (`kiln` + `powerword`)**
-  - **Why:** First live Book #1 scouting audit surfaced zero-completion volume inflation, non-book merchandise noise (`alias=aps`), flat competition scores when `POWERWORD_AMAZON_API_KEY` is unset, and unredacted `api_key` in `pw-mcp-trends` transport errors.
+- [ ] **2.4 — `powerword` MCP Extraction Pilot (Non-Critical Server Validation)**
+  - **Why:** Validate the standalone MCP extraction pattern, GitHub layout, CI template, and 12-factor env-var config contract on a zero-consumer server before committing to a full `powerword` split—with zero blast radius on `pithos` or `kiln`.
   - **Deliverables:**
-    - `kiln`: Switch Amazon Autocomplete default for the `book` segment from `alias=aps` to `alias=stripbooks` (optional secondary gift-demand pass), gate `Volume` score on actual completion count so zero-hit seeds don't get `+0.40`, add a free book-catalog competition/parody-gap check (Open Library / Google Books API), and add multi-seed batch mode + optional `--imprint-fit` LLM filter.
-    - `powerword`: Redact `api_key` query parameters from `pw-mcp-trends` error messages (matching `pw-mcp-amazon` and `pw-mcp-imagegen`).
+    - Decide target GitHub layout: multi-module `borch-ai/mcp-servers` repo (recommended for Go) vs. individual `borch-ai/mcp-*` repos under `borch-ai`.
+    - Extract **`pw-mcp-epub`** (zero config, zero downstream consumers) as the minimal pilot; validate standalone CI, `go install`, and agent-loop stdio registration.
+    - *(Optional stretch if pilot succeeds smoothly)* Extract **`pw-mcp-db`** next—also zero downstream consumers, and immediately drops DuckDB (`CGO_ENABLED=1`), Postgres, MySQL, SQLite, and BigQuery from `powerword/go.mod`.
+
+- [ ] **2.5 — Version `macos-computer-use` MCP Server**
+  - **Why after `2.4`:** Currently lives unversioned as a local global Antigravity plugin (`~/.gemini/config/plugins/macos-computer-use`). Waiting for `2.4` lets us place it directly into the proven MCP home (or fall back to `powerword/plugins/macos-computer-use/` outside `go.mod` if the pilot decides against splitting) so we don't move it twice.
+  - **Deliverables:**
+    - Move `~/.gemini/config/plugins/macos-computer-use` (zero-dep Python MCP server, Swift helper `macos_cu_helper.swift`, and skill) into the chosen versioned home with a macOS-only build/install target (plus optional `open_file` tool support).
+    - Symlink/install it into `~/.gemini/config/plugins/macos-computer-use` for Antigravity and document optional macOS stdio MCP registration in `powerword.example.toml` / docs so both hosts share one versioned source of truth.
+
+- [ ] **2.6 — Org-Wide Multi-Turn PR Review Loop Plugin (`borch-ai/.github` / `powerword`)**
+  - **Why:** `trains` has a battle-tested multi-turn Copilot PR adjudication loop (`scripts/pr_review.py` + `pr-review-loop` skill + `Stop` hook), while `inkling` already drifted 162 lines behind via copy-paste, `pithos` is stuck on an old manual v1 prompt, and the rest of the org lacks it.
+  - **Deliverables:**
+    - Package the pure-stdlib `pr_review.py`, `pr-review-loop/SKILL.md`, and `Stop` hook as a single versioned global Antigravity plugin (avoiding per-repo copy-paste and working cleanly across Go, Python, and JS repos as well as multi-repo workspaces).
+    - Generalize `TRAINS_*` env vars/markers to `BORCH_PR_*`, add `--dir <repo-path>` support for multi-repo workspaces, and auto-detect local validation gates (`task all` vs. `make all`).
+    - Ensure the `Copilot Auto Review` ruleset in `.github/rulesets/` is applied uniformly across active repos, and prune stale per-repo copies from `trains`, `inkling`, and `pithos`.
+    - *(Optional Phase 2)* Port `pr_review.py` into a `powerword pr-review` Go subcommand (`wait|threads|resolve|ack|gate|reset`) with a thin plugin wrapper so non-Antigravity agents and raw terminals share the identical binary.
 
 ---
 
@@ -86,7 +110,34 @@ Work strictly in order, one task at a time (WIP = 1).
 
 Do not start until Books #1–#3 ship and Anxiety Index calibration data is collected:
 
-- [ ] **3.1 — `pithos` Image Modernization:** Replace GCS public-read `--cref` bucket plumbing with direct inline reference-image payloads to modern multimodal image APIs; skip Phase 8 (long-form novels) & Phase 9 (`wish` SSH).
+- [ ] **3.1 — `pithos` Image Modernization:** Replace GCS public-read `--cref` bucket plumbing with direct inline reference-image payloads to modern multimodal image APIs; skip Phase 8 (long-form novels) & Phase 9 (`wish` SSH). *(Bonus: likely removes `pithos`'s runtime dependency on `pw-mcp-cloud`.)*
 - [ ] **3.2 — `lighthouse` Maintenance Mode:** Already feature-complete for Era 1–2 on DuckDB; add only `2.13` (graceful queue flush) when deploying to a persistent host.
 - [ ] **3.3 — `aeolian` Media Evaluation:** Keep frozen; A/B test existing FluidSynth + Ken Burns against modern generative audio/video APIs before investing in Phase 3 Go plumbing.
 - [ ] **3.4 — `daedalus` (Live / Frozen):** Revisit scope after Era 1 ships (kept live in Tier 2; focus remains strictly on Era 1 until Book #1 ships).
+
+### Powerword — Deferred MCP Server Extraction Punchlist (`3.5`)
+
+Executes only after the `2.4` pilot proves the pattern and Era 1 books have shipped.
+
+- **Stays permanently in `powerword`:** `cmd/powerword` CLI/agent loop, shared `pkg/{llm,telemetry,gitutil,config}`, and core dev-loop MCP tools (`fs`, `git`, `shell`, `critic`, `linter`, `coverage`, `telemetry`, `memory`).
+- **Standard per-server cutover gate:**
+  1. Replace `pkg/config` import with a tiny local env-var/flag `Config` struct (accepting clean canonical env vars with `POWERWORD_*` fallback); replace any `pkg/llm` retry-only imports with a small local retry helper.
+  2. Stand up server in target MCP repo with standalone CI and `go install` verification.
+  3. Update downstream consumers (`.pithos.toml`, `.kiln.toml`, and sibling integration tests) to resolve the extracted binary from `$PATH` or the new repo and confirm downstream tests pass.
+  4. Remove extracted `cmd/pw-mcp-*` & `internal/plugins/*` from `powerword`, prune `Makefile` and `pkg/config/config.go`, run `go mod tidy`, and verify `make all` (≥91% coverage).
+- **Wave 1 — Zero-consumer servers (no `pithos`/`kiln` impact):**
+  - [ ] `pw-mcp-epub` *(covered by `2.4` pilot)*
+  - [ ] `pw-mcp-db` *(removes DuckDB/CGO, Postgres, MySQL, SQLite, BigQuery from `powerword/go.mod`)*
+  - [ ] `pw-mcp-gdoc` *(removes Google Docs OAuth/API deps)*
+  - [ ] `pw-mcp-youtube` *(removes YouTube API deps)*
+- **Wave 2 — Downstream-used standalone servers (cutover-gated on `pithos` / `kiln`):**
+  - [ ] `pw-mcp-amazon` *(consumer: `kiln`)*
+  - [ ] `pw-mcp-trends` *(consumer: `kiln`)*
+  - [ ] `pw-mcp-cloud` *(consumer: `pithos`; may become unused after `3.1` — removes AWS SDK v2 + GCS)*
+  - [ ] `pw-mcp-pdfcheck` *(consumer: `pithos`)*
+  - [ ] `pw-mcp-kdp-math` *(consumer: `pithos`)*
+  - [ ] `pw-mcp-pithos` *(consumer: `kiln`; consider relocating directly into `borch-ai/pithos`)*
+- **Wave 3 — LLM & cross-linked servers (last):**
+  - [ ] `pw-mcp-seo` *(consumers: `pithos`, `kiln`; decouple `pkg/llm` via MCP sampling or post-slim lightweight client)*
+  - [ ] `pw-mcp-typst` *(consumer: `pithos`; decouple single `kdpmath.CalculateGeometry` call via explicit cover dimensions or shared `pkg/kdpmath`)*
+  - [ ] `pw-mcp-imagegen` + `pw-mcp-viral` *(consumers: `pithos`, `kiln`, `aeolian`; untangle `VeoBackend` ownership and drop `pkg/llm` retry-only import)*
