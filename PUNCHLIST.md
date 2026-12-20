@@ -8,7 +8,7 @@ This is the single versioned execution tracker across the **borch-ai** organizat
 - **Repository Tiers:**
   - **Tier 1 (Active — Era 1 Critical Path):** `kiln`, `pithos`, `powerword`, `lighthouse`, `.github`, `kiln-validate-pages`.
   - **Tier 2 (Frozen until Book #1 ships — kept live, not archived):** `aeolian`, `daedalus`, `lamplighter` (Dependabot set to grouped monthly updates; `lamplighter` decoupled from publishing critical path).
-  - **Tier 3 (Non-Core / Archived):** `inkling` and `clout-chaser` (personal tools; non-core), `empty-boi` (archived).
+  - **Tier 3 (Non-Core / Archived):** `inkling`, `trains`, and `clout-chaser` (personal tools; non-core), `empty-boi` (archived).
 - **Just-in-Time Planning:** Keep per-repo `ROADMAP.md` as a phase overview; do not author detailed `plans/*.md` specs more than 1 task ahead.
 - **Copilot Review Cap:** Maximum 2 review rounds per PR; fix real bugs/security issues, log nits as follow-ups, and ship.
 - **Weekly 15-Minute Friday Hygiene Sweep:** Merge grouped weekly Dependabot PRs, verify open PRs org-wide are 0–2, and confirm all local clones are on clean `main`.
@@ -101,8 +101,15 @@ Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanl
   - **Deliverables:**
     - Package the pure-stdlib `pr_review.py`, `pr-review-loop/SKILL.md`, and `Stop` hook as a single versioned global Antigravity plugin (avoiding per-repo copy-paste and working cleanly across Go, Python, and JS repos as well as multi-repo workspaces).
     - Generalize `TRAINS_*` env vars/markers to `BORCH_PR_*`, add `--dir <repo-path>` support for multi-repo workspaces, and auto-detect local validation gates (`task all` vs. `make all`).
-    - Ensure the `Copilot Auto Review` ruleset in `.github/rulesets/` is applied uniformly across active repos, and prune stale per-repo copies from `trains`, `inkling`, and `pithos`.
+    - Ensure the `Copilot Auto Review` ruleset in `.github/rulesets/` and one uniform merge-gate policy (`required_approving_review_count: 0` + Copilot auto-review + required thread resolution, or explicitly documented exceptions such as `trains`) are applied across active repos, add `.github/copilot-instructions.md` to Tier 1 repos (`kiln`, `pithos`, `powerword`, `lighthouse`), and prune stale per-repo review-loop copies from `trains`, `inkling`, and `pithos`.
     - _(Optional Phase 2)_ Port `pr_review.py` into a `powerword pr-review` Go subcommand (`wait|threads|resolve|ack|gate|reset`) with a thin plugin wrapper so non-Antigravity agents and raw terminals share the identical binary.
+
+- [ ] **2.7 — Multi-Agent Repo Contract (`AGENTS.md`) & GitHub Issues/Project Task Queue (`borch-ai`)**
+  - **Why:** Once multiple agents work across repos concurrently in Stage 2+, editing a single `PUNCHLIST.md` creates checkbox-PR ceremony and merge contention, while Tier 1 repos still mix `GEMINI.md` / `Makefile` with newer `AGENTS.md` / `Taskfile.yml` conventions.
+  - **Deliverables:**
+    - Standardize `AGENTS.md` across Tier 1 repos (`kiln`, `pithos`, `powerword`, `lighthouse`) so every agent sees one uniform repo contract (build/test gate via `task all`, architecture boundaries, and guardrails).
+    - Stand up a single `borch-ai` Org GitHub Project backed by repo-scoped GitHub Issues (`Stage` field: `Era 1` / `Stage 2` / `Stage 3`, plus a lightweight issue template with Goal, Acceptance Criteria, and Validation Command) so agents can claim isolated tasks and auto-close them via `Closes #N`.
+    - Slim `PUNCHLIST.md` into durable org operating policy & architecture guardrails once the live task queue moves to Issues + Project _(optionally adding a scheduled action to emit a read-only markdown snapshot for offline agent lookup)_.
 
 ---
 
