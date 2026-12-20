@@ -88,7 +88,7 @@ Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanl
   - **Deliverables:**
     - Decide target GitHub layout: multi-module `borch-ai/mcp-servers` repo (recommended for Go) vs. individual `borch-ai/mcp-*` repos under `borch-ai`.
     - Extract **`pw-mcp-epub`** (zero config, zero downstream consumers) as the minimal pilot; validate standalone CI, `go install`, and agent-loop stdio registration.
-    - *(Optional stretch if pilot succeeds smoothly)* Extract **`pw-mcp-db`** next—also zero downstream consumers, and immediately drops DuckDB (`CGO_ENABLED=1`), Postgres, MySQL, SQLite, and BigQuery from `powerword/go.mod`.
+    - _(Optional stretch if pilot succeeds smoothly)_ Extract **`pw-mcp-db`** next—also zero downstream consumers, and immediately drops DuckDB (`CGO_ENABLED=1`), Postgres, MySQL, SQLite, and BigQuery from `powerword/go.mod`.
 
 - [ ] **2.5 — Version `macos-computer-use` MCP Server**
   - **Why after `2.4`:** Currently lives unversioned as a local global Antigravity plugin (`~/.gemini/config/plugins/macos-computer-use`). Waiting for `2.4` lets us place it directly into the proven MCP home (or fall back to `powerword/plugins/macos-computer-use/` outside `go.mod` if the pilot decides against splitting) so we don't move it twice.
@@ -102,7 +102,7 @@ Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanl
     - Package the pure-stdlib `pr_review.py`, `pr-review-loop/SKILL.md`, and `Stop` hook as a single versioned global Antigravity plugin (avoiding per-repo copy-paste and working cleanly across Go, Python, and JS repos as well as multi-repo workspaces).
     - Generalize `TRAINS_*` env vars/markers to `BORCH_PR_*`, add `--dir <repo-path>` support for multi-repo workspaces, and auto-detect local validation gates (`task all` vs. `make all`).
     - Ensure the `Copilot Auto Review` ruleset in `.github/rulesets/` is applied uniformly across active repos, and prune stale per-repo copies from `trains`, `inkling`, and `pithos`.
-    - *(Optional Phase 2)* Port `pr_review.py` into a `powerword pr-review` Go subcommand (`wait|threads|resolve|ack|gate|reset`) with a thin plugin wrapper so non-Antigravity agents and raw terminals share the identical binary.
+    - _(Optional Phase 2)_ Port `pr_review.py` into a `powerword pr-review` Go subcommand (`wait|threads|resolve|ack|gate|reset`) with a thin plugin wrapper so non-Antigravity agents and raw terminals share the identical binary.
 
 ---
 
@@ -110,7 +110,7 @@ Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanl
 
 Do not start until Books #1–#3 ship and Anxiety Index calibration data is collected:
 
-- [ ] **3.1 — `pithos` Image Modernization:** Replace GCS public-read `--cref` bucket plumbing with direct inline reference-image payloads to modern multimodal image APIs; skip Phase 8 (long-form novels) & Phase 9 (`wish` SSH). *(Bonus: likely removes `pithos`'s runtime dependency on `pw-mcp-cloud`.)*
+- [ ] **3.1 — `pithos` Image Modernization:** Replace GCS public-read `--cref` bucket plumbing with direct inline reference-image payloads to modern multimodal image APIs; skip Phase 8 (long-form novels) & Phase 9 (`wish` SSH). _(Bonus: likely removes `pithos`'s runtime dependency on `pw-mcp-cloud`.)_
 - [ ] **3.2 — `lighthouse` Maintenance Mode:** Already feature-complete for Era 1–2 on DuckDB; add only `2.13` (graceful queue flush) when deploying to a persistent host.
 - [ ] **3.3 — `aeolian` Media Evaluation:** Keep frozen; A/B test existing FluidSynth + Ken Burns against modern generative audio/video APIs before investing in Phase 3 Go plumbing.
 - [ ] **3.4 — `daedalus` (Live / Frozen):** Revisit scope after Era 1 ships (kept live in Tier 2; focus remains strictly on Era 1 until Book #1 ships).
@@ -126,18 +126,18 @@ Executes only after the `2.4` pilot proves the pattern and Era 1 books have ship
   3. Update downstream consumers (`.pithos.toml`, `.kiln.toml`, and sibling integration tests) to resolve the extracted binary from `$PATH` or the new repo and confirm downstream tests pass.
   4. Remove extracted `cmd/pw-mcp-*` & `internal/plugins/*` from `powerword`, prune `Makefile` and `pkg/config/config.go`, run `go mod tidy`, and verify `make all` (≥91% coverage).
 - **Wave 1 — Zero-consumer servers (no `pithos`/`kiln` impact):**
-  - [ ] `pw-mcp-epub` *(covered by `2.4` pilot)*
-  - [ ] `pw-mcp-db` *(removes DuckDB/CGO, Postgres, MySQL, SQLite, BigQuery from `powerword/go.mod`)*
-  - [ ] `pw-mcp-gdoc` *(removes Google Docs OAuth/API deps)*
-  - [ ] `pw-mcp-youtube` *(removes YouTube API deps)*
+  - [ ] `pw-mcp-epub` _(covered by `2.4` pilot)_
+  - [ ] `pw-mcp-db` _(removes DuckDB/CGO, Postgres, MySQL, SQLite, BigQuery from `powerword/go.mod`)_
+  - [ ] `pw-mcp-gdoc` _(removes Google Docs OAuth/API deps)_
+  - [ ] `pw-mcp-youtube` _(removes YouTube API deps)_
 - **Wave 2 — Downstream-used standalone servers (cutover-gated on `pithos` / `kiln`):**
-  - [ ] `pw-mcp-amazon` *(consumer: `kiln`)*
-  - [ ] `pw-mcp-trends` *(consumer: `kiln`)*
-  - [ ] `pw-mcp-cloud` *(consumer: `pithos`; may become unused after `3.1` — removes AWS SDK v2 + GCS)*
-  - [ ] `pw-mcp-pdfcheck` *(consumer: `pithos`)*
-  - [ ] `pw-mcp-kdp-math` *(consumer: `pithos`)*
-  - [ ] `pw-mcp-pithos` *(consumer: `kiln`; consider relocating directly into `borch-ai/pithos`)*
+  - [ ] `pw-mcp-amazon` _(consumer: `kiln`)_
+  - [ ] `pw-mcp-trends` _(consumer: `kiln`)_
+  - [ ] `pw-mcp-cloud` _(consumer: `pithos`; may become unused after `3.1` — removes AWS SDK v2 + GCS)_
+  - [ ] `pw-mcp-pdfcheck` _(consumer: `pithos`)_
+  - [ ] `pw-mcp-kdp-math` _(consumer: `pithos`)_
+  - [ ] `pw-mcp-pithos` _(consumer: `kiln`; consider relocating directly into `borch-ai/pithos`)_
 - **Wave 3 — LLM & cross-linked servers (last):**
-  - [ ] `pw-mcp-seo` *(consumers: `pithos`, `kiln`; decouple `pkg/llm` via MCP sampling or post-slim lightweight client)*
-  - [ ] `pw-mcp-typst` *(consumer: `pithos`; decouple single `kdpmath.CalculateGeometry` call via explicit cover dimensions or shared `pkg/kdpmath`)*
-  - [ ] `pw-mcp-imagegen` + `pw-mcp-viral` *(consumers: `pithos`, `kiln`, `aeolian`; untangle `VeoBackend` ownership and drop `pkg/llm` retry-only import)*
+  - [ ] `pw-mcp-seo` _(consumers: `pithos`, `kiln`; decouple `pkg/llm` via MCP sampling or post-slim lightweight client)_
+  - [ ] `pw-mcp-typst` _(consumer: `pithos`; decouple single `kdpmath.CalculateGeometry` call via explicit cover dimensions or shared `pkg/kdpmath`)_
+  - [ ] `pw-mcp-imagegen` + `pw-mcp-viral` _(consumers: `pithos`, `kiln`, `aeolian`; untangle `VeoBackend` ownership and drop `pkg/llm` retry-only import)_
