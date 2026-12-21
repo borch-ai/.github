@@ -57,13 +57,18 @@ Work strictly in order, one task at a time (WIP = 1).
     - `powerword`: Add `get_product_bsr` tool to `cmd/pw-mcp-amazon` using Rainforest API `type=product`.
     - `kiln`: Wire `kiln monitor <book-id> --asin <ASIN>` to record Best Seller Rank observations in `foundry.json` for Anxiety Index calibration.
 
-- [ ] **1.5 — Era 1 Gate: Ship Book #1 End-to-End**
-  - **Prep:** Optionally wire existing `pw-mcp-*` binaries into local agent MCP config for interactive scouting and cover/manuscript review.
-  - **Goal:** Run `kiln scout -> validate -> forge -> deploy -> monitor` on Book #1 and prove the full commercial loop on a real KDP listing before unfreezing Stage 2 or Tier 2 repos.
+- [ ] **1.5 — Era 1 Gate: Ship Book #1 End-to-End** _(In Proof — Submitted to KDP 2026-12-20; physical proof ordered)_
+  - **Done:** Full `Kiln -> Pithos -> Powerword -> KDP` pipeline executed on Book #1; interior/cover uploaded to KDP and physical proof copy requested.
+  - **Notes for Future Us (Closeout Checklist when Physical Proof Arrives):**
+    - [ ] **Physical Proof Inspection:** Check trim/bleed, spine alignment, cover wrap & barcode placement, verso/page margins, font legibility, and print contrast/saturation (tweak & re-upload if print differs from PDF preview).
+    - [ ] **Go Live on KDP:** Click Publish once the physical proof passes inspection.
+    - [ ] **Close Telemetry Loop:** Confirm Book #1 is marked `deployed` in `foundry.json` with its live ASIN, run `kiln monitor <book-id> --asin <ASIN>` to log the first real BSR observation, and note all-in API cost (target `< $200`) and human hours (target `< 5 hrs`) for Era 1 calibration.
+    - [ ] **Book #2 & #3 Carry-Over:** Reference open issues surfaced during Book #1 (`powerword#224` BISAC/grounding, `pithos#140` interactive localhost preview, `pithos#137` character-first art direction & VLM QC) alongside Stage `2.1` before forging Book #2.
+  - **Gate Note:** Because the end-to-end pipeline is proven through KDP submission, **Stage 2 is now unlocked** while awaiting the physical proof. **Tier 2 repos and Stage 3 / Era 2 (`kiln` Phase 7) remain frozen** until Books #1–#3 ship and Anxiety Index calibration data is collected.
 
 ---
 
-## Stage 2 (DEFERRED UNTIL BOOK #1 SHIPS): Signal Quality, Hardening & MCP Pilot
+## Stage 2 (ACTIVE — UNLOCKED WHILE BOOK #1 IS IN PROOF): Signal Quality, Hardening & Multi-Agent Readiness
 
 Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanly (still WIP = 1):
 
