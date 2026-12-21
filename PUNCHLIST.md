@@ -9,6 +9,7 @@ This is the single versioned execution tracker across the **borch-ai** organizat
   - **Tier 1 (Active — Era 1 Critical Path):** `kiln`, `pithos`, `powerword`, `lighthouse`, `.github`, `kiln-validate-pages`.
   - **Tier 2 (Frozen until Book #1 ships — kept live, not archived):** `aeolian`, `daedalus`, `lamplighter` (Dependabot set to grouped monthly updates; `lamplighter` decoupled from publishing critical path).
   - **Tier 3 (Non-Core / Archived):** `inkling`, `trains`, and `clout-chaser` (personal tools; non-core), `empty-boi` (archived).
+- **Publishing Cadence & Feedback Loop:** Cap KDP book releases at **≤3 books/year (~1/quarter)** to protect KDP account health, keep imprint quality high, and leave 30–90 days of real post-launch signal between releases. Run more cheap scouts and Fake Door validation tests (target 6–10/year) for demand sample size, and only forge the top 3 winners.
 - **Just-in-Time Planning:** Keep per-repo `ROADMAP.md` as a phase overview; do not author detailed `plans/*.md` specs more than 1 task ahead.
 - **Copilot Review Cap:** Maximum 2 review rounds per PR; fix real bugs/security issues, log nits as follow-ups, and ship.
 - **Weekly 15-Minute Friday Hygiene Sweep:** Merge grouped weekly Dependabot PRs, verify open PRs org-wide are 0–2, and confirm all local clones are on clean `main`.
@@ -64,7 +65,7 @@ Work strictly in order, one task at a time (WIP = 1).
     - [ ] **Go Live on KDP:** Click Publish once the physical proof passes inspection.
     - [ ] **Close Telemetry Loop:** Confirm Book #1 is marked `deployed` in `foundry.json` with its live ASIN, run `kiln monitor <book-id> --asin <ASIN>` to log the first real BSR observation, and note all-in API cost (target `< $200`) and human hours (target `< 5 hrs`) for Era 1 calibration.
     - [ ] **Book #2 & #3 Carry-Over:** Reference open issues surfaced during Book #1 (`powerword#224` BISAC/grounding, `pithos#140` interactive localhost preview, `pithos#137` character-first art direction & VLM QC) alongside Stage `2.1` before forging Book #2.
-  - **Gate Note:** Because the end-to-end pipeline is proven through KDP submission, **Stage 2 is now unlocked** while awaiting the physical proof. **Tier 2 repos and Stage 3 / Era 2 (`kiln` Phase 7) remain frozen** until Books #1–#3 ship and Anxiety Index calibration data is collected.
+  - **Gate Note:** Because the end-to-end pipeline is proven through KDP submission, **Stage 2 is now unlocked** while awaiting the physical proof. Because Era 1 books are intentionally spaced at **≤3/year (~1/quarter)**, **Stage 3 / selective Era 2 work** is decoupled from waiting a full 12 months for Book #3 and unlocks once Book #1 is live with **30–60 days of real BSR/sales telemetry** (keeping strict `WIP = 1`).
 
 ---
 
@@ -72,10 +73,11 @@ Work strictly in order, one task at a time (WIP = 1).
 
 Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanly (still WIP = 1):
 
-- [ ] **2.1 — `kiln scout` Signal Quality & Noise-Filtering Upgrades (`kiln` + `powerword`)**
-  - **Why first:** Directly improves Book #2–#3 niche selection and fixes a live credential-hygiene bug (unredacted `api_key` in `pw-mcp-trends` transport errors) surfaced during the first Book #1 scouting audit.
+- [ ] **2.1 — `kiln scout` Signal Quality, Longitudinal Trend Aggregation & Noise Filtering (`kiln` + `powerword`)**
+  - **Why first:** Directly improves Book #2–#3 niche selection under the ≤3 books/year cadence (separating durable 8–12 week anxieties from short-lived spikes and folding real Book #1 results into Book #2) and fixes a live credential-hygiene bug (unredacted `api_key` in `pw-mcp-trends` transport errors).
   - **Deliverables:**
     - `kiln`: Switch Amazon Autocomplete default for the `book` segment from `alias=aps` to `alias=stripbooks` (optional secondary gift-demand pass), gate `Volume` score on actual completion count so zero-hit seeds don't get `+0.40`, add a free book-catalog competition/parody-gap check (Open Library / Google Books API), and add multi-seed batch mode + optional `--imprint-fit` LLM filter.
+    - `kiln`: Add lightweight longitudinal trend aggregation (append-only periodic `kiln scout` snapshots over an 8–12 week watchlist, e.g., via weekly cron) and a 30/60-day Book Retro loop folding `kiln monitor` BSR history, KDP sales/reviews, and actual cost/time into the next book's seed list and niche rubric.
     - `powerword`: Redact `api_key` query parameters from `pw-mcp-trends` error messages (matching `pw-mcp-amazon` and `pw-mcp-imagegen`).
 
 - [ ] **2.2 — `kiln` Task 3.20 (OS Keychain Secrets) & Task 4.5 (Lighthouse Audit Sync)**
@@ -120,16 +122,16 @@ Ordered by ROI for shipping Books #2–#3 and unblocking platform hygiene cleanl
 
 ## Stage 3 (FROZEN — ERA 2+): Supporting Factories & Selective Modernization
 
-Do not start until Books #1–#3 ship and Anxiety Index calibration data is collected:
+Decoupled from the quarterly book cadence: do not start until Book #1 is live with 30–60 days of real BSR/sales telemetry and Stage 2 priorities are clear (keep `WIP = 1`):
 
 - [ ] **3.1 — `pithos` Image Modernization:** Replace GCS public-read `--cref` bucket plumbing with direct inline reference-image payloads to modern multimodal image APIs; skip Phase 8 (long-form novels) & Phase 9 (`wish` SSH). _(Bonus: likely removes `pithos`'s runtime dependency on `pw-mcp-cloud`.)_
 - [ ] **3.2 — `lighthouse` Maintenance Mode:** Already feature-complete for Era 1–2 on DuckDB; add only `2.13` (graceful queue flush) when deploying to a persistent host.
 - [ ] **3.3 — `aeolian` Media Evaluation:** Keep frozen; A/B test existing FluidSynth + Ken Burns against modern generative audio/video APIs before investing in Phase 3 Go plumbing.
-- [ ] **3.4 — `daedalus` (Live / Frozen):** Revisit scope after Era 1 ships (kept live in Tier 2; focus remains strictly on Era 1 until Book #1 ships).
+- [ ] **3.4 — `daedalus` (Live / Frozen):** Revisit scope once Book #1 telemetry is in (kept live in Tier 2).
 
 ### Powerword — Deferred MCP Server Extraction Punchlist (`3.5`)
 
-Executes only after the `2.4` pilot proves the pattern and Era 1 books have shipped.
+Executes only after the `2.4` pilot proves the pattern and Book #1 is live with initial post-launch telemetry.
 
 - **Stays permanently in `powerword`:** `cmd/powerword` CLI/agent loop, shared `pkg/{llm,telemetry,gitutil,config}`, and core dev-loop MCP tools (`fs`, `git`, `shell`, `critic`, `linter`, `coverage`, `telemetry`, `memory`).
 - **Standard per-server cutover gate:**
