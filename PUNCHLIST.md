@@ -67,6 +67,21 @@ Work strictly in order, one task at a time (WIP = 1).
     - [ ] **Book #2 & #3 Carry-Over:** Reference open issues surfaced during Book #1 (`powerword#224` BISAC/grounding, `pithos#140` interactive localhost preview, `pithos#137` character-first art direction & VLM QC) alongside Stage `2.1` before forging Book #2.
   - **Gate Note:** Because the end-to-end pipeline is proven through KDP submission, **Stage 2 is now unlocked** while awaiting the physical proof. Because Era 1 books are intentionally spaced at **≤3/year (~1/quarter)**, **Stage 3 / selective Era 2 work** is decoupled from waiting a full 12 months for Book #3 and unlocks once Book #1 is live with **30–60 days of real BSR/sales telemetry** (keeping strict `WIP = 1`).
 
+### Paid Validation & Multi-Provider Ad-Tech Rollout Sequence
+
+Execute strictly in waves so each provider is measured on clean, apples-to-apples **cost per Lighthouse waitlist signup** (`spend / waitlist signups` by `utm_source`) instead of diluted micro-budgets or noisy ad-platform CTR:
+
+- [ ] **Wave 1 (NOW — Channel #1: Reddit Ads, `u/sinopepress`):**
+  - Complete Reddit Ads Manager onboarding under `u/sinopepress` (dedicated brand handle + Sinope Press avatar) and ship the imprint/privacy disclosure footer on `kiln validate` Fake Door pages.
+  - Run the first **$20–$25 lifetime / 72h** Traffic campaign on `radon` (_Goodnight Everyone_) targeting 2–4 anxiety-matched subreddits with `utm_source=reddit_ads`, and record baseline cost-per-waitlist-signup in Lighthouse (`https://lh.sinopepress.com`).
+- [ ] **Wave 2 (NEXT — Channel #2 Head-to-Head Bakeoff: Meta Ads):**
+  - Stand up a Meta Business Suite / Ads Manager account (Instagram + Facebook) for Sinope Press once Wave 1 has baseline delivery data.
+  - Run a parallel **$20–$25 lifetime / 72h** Traffic test on IG/FB feeds using the identical mock cover and headline with `utm_source=meta_ads` _(never split a single $20 budget across channels)_.
+  - Compare `spend / Lighthouse waitlist signups` and on-page conversion rate across `reddit_ads` vs. `meta_ads` over 1–2 books, then standardize on the winning provider for the remaining Era 1 Fake Door scouts (6–10/year).
+- [ ] **Wave 3 (POST-BOOK #1 LIVE — Retail & 3rd-Party Ad-Tech Expansion):**
+  - **Amazon Ads (Sponsored Products):** Open an Amazon Ads account once Book #1 (_If You Give a Human a Phone at Midnight_) is live on KDP with a verified ASIN to drive post-launch sales velocity _(separate from pre-launch Fake Doors)_.
+  - **3rd-Party Ad Providers (Stage 3 / Era 2+):** Once 2–3 books have real BSR + waitlist unit economics, expand selectively onto 3rd-party channels (e.g., Pinterest Ads for gift discovery, TikTok/YouTube Shorts for visual/video creatives, BookBub / book-newsletter & display networks) and evaluate API-driven campaign automation + per-`utm_source` ROI reporting (`kiln` Task `6.4` / Stage `3.6`).
+
 ---
 
 ## Stage 2 (ACTIVE — UNLOCKED WHILE BOOK #1 IS IN PROOF): Signal Quality, Hardening & Multi-Agent Readiness
@@ -128,6 +143,7 @@ Decoupled from the quarterly book cadence: do not start until Book #1 is live wi
 - [ ] **3.2 — `lighthouse` Maintenance Mode:** Already feature-complete for Era 1–2 on DuckDB; add only `2.13` (graceful queue flush) when deploying to a persistent host.
 - [ ] **3.3 — `aeolian` Media Evaluation:** Keep frozen; A/B test existing FluidSynth + Ken Burns against modern generative audio/video APIs before investing in Phase 3 Go plumbing.
 - [ ] **3.4 — `daedalus` (Live / Frozen):** Revisit scope once Book #1 telemetry is in (kept live in Tier 2).
+- [ ] **3.6 — 3rd-Party Ad-Tech & Programmatic Validation Expansion:** After Wave 1 (Reddit Ads) and Wave 2 (Meta Ads) establish baseline Fake Door unit economics and Book #1 has 30–60 days of KDP + Amazon Ads telemetry, onboard 3rd-party ad networks (Pinterest Ads, TikTok/YouTube Shorts, BookBub/newsletter/display networks) and evaluate API-driven `ValidatorBackend` automation + per-`utm_source` ROI reporting in `kiln` / `lighthouse`.
 
 ### Powerword — Deferred MCP Server Extraction Punchlist (`3.5`)
 
