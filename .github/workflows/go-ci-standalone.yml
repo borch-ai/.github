@@ -169,7 +169,7 @@ jobs:
           git config --global "url.https://x-access-token:${APP_TOKEN}@github.com/.insteadOf" "https://github.com/"
 
       - name: Cache powerword binary
-        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword' && env.CI_APP_ID != ''
+        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword'
         id: cache-powerword
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -177,13 +177,15 @@ jobs:
           key: powerword-${{ runner.os }}-${{ runner.arch }}-${{ inputs.powerword-version }}-${{ inputs.powerword-sha256 }}
 
       - name: Download and Verify powerword Binary
-        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword' && env.CI_APP_ID != ''
+        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword'
+        id: install-powerword
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           PW_VERSION: ${{ inputs.powerword-version }}
           PW_SHA256: ${{ inputs.powerword-sha256 }}
           PW_DIR: ${{ runner.temp }}/powerword-bin
           CACHE_HIT: ${{ steps.cache-powerword.outputs.cache-hit }}
+          ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
           if ! printf '%s' "$PW_SHA256" | grep -Eq '^[0-9a-fA-F]{64}$'; then
@@ -192,16 +194,25 @@ jobs:
           fi
           mkdir -p "$PW_DIR"
           if [ "$CACHE_HIT" != "true" ] || [ ! -x "$PW_DIR/powerword" ]; then
-            gh release download "$PW_VERSION" \
+            if ! gh release download "$PW_VERSION" \
               --repo borch-ai/powerword \
               --pattern "powerword-linux-amd64" \
               --dir "$PW_DIR" \
-              --clobber
+              --clobber; then
+              if [ -z "${CI_APP_ID:-}" ] && [ "$ACTOR" = "dependabot[bot]" ]; then
+                echo "::warning::Unable to download private powerword release on Dependabot PR (cold cache and CI_APP_ID unavailable); falling back to direct golangci-lint."
+                echo "available=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "::error::Failed to download powerword ${PW_VERSION} (configure CI_APP_ID/CI_APP_PRIVATE_KEY for private borch-ai/powerword releases)"
+              exit 1
+            fi
             mv "$PW_DIR/powerword-linux-amd64" "$PW_DIR/powerword"
             chmod +x "$PW_DIR/powerword"
           fi
           printf '%s  %s\n' "$PW_SHA256" "$PW_DIR/powerword" | sha256sum -c -
           echo "$PW_DIR" >> "$GITHUB_PATH"
+          echo "available=true" >> "$GITHUB_OUTPUT"
 
       - name: Setup Build Runner
         if: steps.changes.outputs.code != 'false'
@@ -217,7 +228,16 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
         env:
           POWERWORD_LINT_STRICT: "1"
-        run: ${{ steps.detect.outputs.runner }} lint
+          PW_AVAILABLE: ${{ steps.install-powerword.outputs.available }}
+          REPO_NAME: ${{ github.repository }}
+          RUNNER: ${{ steps.detect.outputs.runner }}
+        run: |
+          if [ "$REPO_NAME" = "borch-ai/powerword" ] || [ "$PW_AVAILABLE" = "true" ]; then
+            "$RUNNER" lint
+          else
+            echo "::warning::powerword binary unavailable; running golangci-lint directly."
+            golangci-lint run
+          fi
 
   security-and-test:
     name: Security & Tests
@@ -306,7 +326,7 @@ jobs:
           git config --global "url.https://x-access-token:${APP_TOKEN}@github.com/.insteadOf" "https://github.com/"
 
       - name: Cache powerword binary
-        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword' && env.CI_APP_ID != ''
+        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword'
         id: cache-powerword
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -314,13 +334,15 @@ jobs:
           key: powerword-${{ runner.os }}-${{ runner.arch }}-${{ inputs.powerword-version }}-${{ inputs.powerword-sha256 }}
 
       - name: Download and Verify powerword Binary
-        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword' && env.CI_APP_ID != ''
+        if: steps.changes.outputs.code != 'false' && github.repository != 'borch-ai/powerword'
+        id: install-powerword
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           PW_VERSION: ${{ inputs.powerword-version }}
           PW_SHA256: ${{ inputs.powerword-sha256 }}
           PW_DIR: ${{ runner.temp }}/powerword-bin
           CACHE_HIT: ${{ steps.cache-powerword.outputs.cache-hit }}
+          ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
           if ! printf '%s' "$PW_SHA256" | grep -Eq '^[0-9a-fA-F]{64}$'; then
@@ -329,16 +351,25 @@ jobs:
           fi
           mkdir -p "$PW_DIR"
           if [ "$CACHE_HIT" != "true" ] || [ ! -x "$PW_DIR/powerword" ]; then
-            gh release download "$PW_VERSION" \
+            if ! gh release download "$PW_VERSION" \
               --repo borch-ai/powerword \
               --pattern "powerword-linux-amd64" \
               --dir "$PW_DIR" \
-              --clobber
+              --clobber; then
+              if [ -z "${CI_APP_ID:-}" ] && [ "$ACTOR" = "dependabot[bot]" ]; then
+                echo "::warning::Unable to download private powerword release on Dependabot PR (cold cache and CI_APP_ID unavailable); falling back to direct go test."
+                echo "available=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "::error::Failed to download powerword ${PW_VERSION} (configure CI_APP_ID/CI_APP_PRIVATE_KEY for private borch-ai/powerword releases)"
+              exit 1
+            fi
             mv "$PW_DIR/powerword-linux-amd64" "$PW_DIR/powerword"
             chmod +x "$PW_DIR/powerword"
           fi
           printf '%s  %s\n' "$PW_SHA256" "$PW_DIR/powerword" | sha256sum -c -
           echo "$PW_DIR" >> "$GITHUB_PATH"
+          echo "available=true" >> "$GITHUB_OUTPUT"
 
       - name: Setup Build Runner
         if: steps.changes.outputs.code != 'false'
@@ -356,7 +387,7 @@ jobs:
         run: ${{ steps.detect.outputs.runner }} tidy && git diff --exit-code go.mod go.sum
 
       - name: Run Vulnerability Scan
-        if: steps.changes.outputs.code != 'false'
+        if: steps.changes.outputs.code != 'false' && (github.repository == 'borch-ai/powerword' || steps.install-powerword.outputs.available == 'true')
         id: vuln
         working-directory: ${{ inputs.working-directory }}
         run: ${{ steps.detect.outputs.runner }} vuln
@@ -368,11 +399,17 @@ jobs:
         env:
           MIN_COVERAGE: ${{ inputs.coverage-threshold }}
           COVERAGE_THRESHOLD: ${{ inputs.coverage-threshold }}
+          PW_AVAILABLE: ${{ steps.install-powerword.outputs.available }}
+          REPO_NAME: ${{ github.repository }}
+          RUNNER: ${{ steps.detect.outputs.runner }}
         run: |
-          if [ "${{ steps.detect.outputs.runner }}" = "make" ]; then
+          if [ "$REPO_NAME" != "borch-ai/powerword" ] && [ "$PW_AVAILABLE" != "true" ]; then
+            echo "::warning::powerword binary unavailable; running go test -race ./... directly."
+            go test -race -coverprofile=coverage.out ./...
+          elif [ "$RUNNER" = "make" ]; then
             make check-coverage "MIN_COVERAGE=${MIN_COVERAGE}" "COVERAGE_THRESHOLD=${COVERAGE_THRESHOLD}"
           else
-            ${{ steps.detect.outputs.runner }} check-coverage
+            "$RUNNER" check-coverage
           fi
 
       - name: Compile Binary
