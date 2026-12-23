@@ -194,19 +194,34 @@ jobs:
           fi
           mkdir -p "$PW_DIR"
           if [ "$CACHE_HIT" != "true" ] || [ ! -x "$PW_DIR/powerword" ]; then
-            if ! gh release download "$PW_VERSION" \
-              --repo borch-ai/powerword \
-              --pattern "powerword-linux-amd64" \
-              --dir "$PW_DIR" \
-              --clobber; then
-              if [ -z "${CI_APP_ID:-}" ] && [ "$ACTOR" = "dependabot[bot]" ]; then
-                echo "::warning::Unable to download private powerword release on Dependabot PR (cold cache and CI_APP_ID unavailable); falling back to direct golangci-lint."
+            if [ -z "${CI_APP_ID:-}" ] && [ "$ACTOR" = "dependabot[bot]" ]; then
+              PROBE_BODY=$(mktemp)
+              PROBE_CODE=$(curl -sS -o "$PROBE_BODY" -w '%{http_code}' \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/borch-ai/powerword") || PROBE_CODE="000"
+              IS_ACCESS_DENIED=false
+              if [ "$PROBE_CODE" = "401" ] || [ "$PROBE_CODE" = "404" ]; then
+                IS_ACCESS_DENIED=true
+              elif [ "$PROBE_CODE" = "403" ] && ! grep -qi 'rate limit' "$PROBE_BODY"; then
+                IS_ACCESS_DENIED=true
+              fi
+              rm -f "$PROBE_BODY"
+              if [ "$IS_ACCESS_DENIED" = "true" ]; then
+                echo "::warning::Confirmed private borch-ai/powerword repository is inaccessible (HTTP ${PROBE_CODE}) on Dependabot PR without CI_APP_ID; falling back to direct golangci-lint."
                 echo "available=false" >> "$GITHUB_OUTPUT"
                 exit 0
               fi
-              echo "::error::Failed to download powerword ${PW_VERSION} (configure CI_APP_ID/CI_APP_PRIVATE_KEY for private borch-ai/powerword releases)"
-              exit 1
+              if [ "$PROBE_CODE" != "200" ]; then
+                echo "::error::Unexpected HTTP ${PROBE_CODE} probing borch-ai/powerword (rate limit or transient GitHub error); failing closed."
+                exit 1
+              fi
             fi
+            gh release download "$PW_VERSION" \
+              --repo borch-ai/powerword \
+              --pattern "powerword-linux-amd64" \
+              --dir "$PW_DIR" \
+              --clobber
             mv "$PW_DIR/powerword-linux-amd64" "$PW_DIR/powerword"
             chmod +x "$PW_DIR/powerword"
           fi
@@ -301,6 +316,7 @@ jobs:
             GOBIN_DIR="$(go env GOPATH)/bin"
           fi
           echo "gobin=$GOBIN_DIR" >> "$GITHUB_OUTPUT"
+          echo "$GOBIN_DIR" >> "$GITHUB_PATH"
 
       - name: Cache govulncheck binary
         if: steps.changes.outputs.code != 'false'
@@ -351,19 +367,34 @@ jobs:
           fi
           mkdir -p "$PW_DIR"
           if [ "$CACHE_HIT" != "true" ] || [ ! -x "$PW_DIR/powerword" ]; then
-            if ! gh release download "$PW_VERSION" \
-              --repo borch-ai/powerword \
-              --pattern "powerword-linux-amd64" \
-              --dir "$PW_DIR" \
-              --clobber; then
-              if [ -z "${CI_APP_ID:-}" ] && [ "$ACTOR" = "dependabot[bot]" ]; then
-                echo "::warning::Unable to download private powerword release on Dependabot PR (cold cache and CI_APP_ID unavailable); falling back to direct go test."
+            if [ -z "${CI_APP_ID:-}" ] && [ "$ACTOR" = "dependabot[bot]" ]; then
+              PROBE_BODY=$(mktemp)
+              PROBE_CODE=$(curl -sS -o "$PROBE_BODY" -w '%{http_code}' \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/borch-ai/powerword") || PROBE_CODE="000"
+              IS_ACCESS_DENIED=false
+              if [ "$PROBE_CODE" = "401" ] || [ "$PROBE_CODE" = "404" ]; then
+                IS_ACCESS_DENIED=true
+              elif [ "$PROBE_CODE" = "403" ] && ! grep -qi 'rate limit' "$PROBE_BODY"; then
+                IS_ACCESS_DENIED=true
+              fi
+              rm -f "$PROBE_BODY"
+              if [ "$IS_ACCESS_DENIED" = "true" ]; then
+                echo "::warning::Confirmed private borch-ai/powerword repository is inaccessible (HTTP ${PROBE_CODE}) on Dependabot PR without CI_APP_ID; falling back to direct govulncheck and go test."
                 echo "available=false" >> "$GITHUB_OUTPUT"
                 exit 0
               fi
-              echo "::error::Failed to download powerword ${PW_VERSION} (configure CI_APP_ID/CI_APP_PRIVATE_KEY for private borch-ai/powerword releases)"
-              exit 1
+              if [ "$PROBE_CODE" != "200" ]; then
+                echo "::error::Unexpected HTTP ${PROBE_CODE} probing borch-ai/powerword (rate limit or transient GitHub error); failing closed."
+                exit 1
+              fi
             fi
+            gh release download "$PW_VERSION" \
+              --repo borch-ai/powerword \
+              --pattern "powerword-linux-amd64" \
+              --dir "$PW_DIR" \
+              --clobber
             mv "$PW_DIR/powerword-linux-amd64" "$PW_DIR/powerword"
             chmod +x "$PW_DIR/powerword"
           fi
@@ -387,10 +418,25 @@ jobs:
         run: ${{ steps.detect.outputs.runner }} tidy && git diff --exit-code go.mod go.sum
 
       - name: Run Vulnerability Scan
-        if: steps.changes.outputs.code != 'false' && (github.repository == 'borch-ai/powerword' || steps.install-powerword.outputs.available == 'true')
+        if: steps.changes.outputs.code != 'false'
         id: vuln
         working-directory: ${{ inputs.working-directory }}
-        run: ${{ steps.detect.outputs.runner }} vuln
+        env:
+          PW_AVAILABLE: ${{ steps.install-powerword.outputs.available }}
+          REPO_NAME: ${{ github.repository }}
+          RUNNER: ${{ steps.detect.outputs.runner }}
+          GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
+        run: |
+          set -euo pipefail
+          if [ "$REPO_NAME" = "borch-ai/powerword" ] || [ "$PW_AVAILABLE" = "true" ]; then
+            "$RUNNER" vuln
+          else
+            echo "::warning::powerword binary unavailable; running govulncheck (${GOVULNCHECK_VERSION}) directly."
+            if ! command -v govulncheck >/dev/null 2>&1; then
+              go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+            fi
+            govulncheck ./...
+          fi
 
       - name: Run Tests & Check Coverage
         if: steps.changes.outputs.code != 'false'
@@ -405,8 +451,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$REPO_NAME" != "borch-ai/powerword" ] && [ "$PW_AVAILABLE" != "true" ]; then
-            echo "::warning::powerword binary unavailable; running go test -race ./... and enforcing coverage threshold (${MIN_COVERAGE}%) directly."
-            go test -race -coverprofile=coverage.out ./...
+            echo "::warning::powerword binary unavailable; running go test with atomic coverage across ./... and enforcing threshold (${MIN_COVERAGE}%) directly."
+            go test -v -race -covermode=atomic -coverprofile=coverage.out -coverpkg=./... ./...
             TOTAL_COV=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/, "", $3); print $3}')
             if [ -z "$TOTAL_COV" ] || ! awk -v cov="$TOTAL_COV" -v min="$MIN_COVERAGE" 'BEGIN { exit !(cov + 0 >= min + 0) }'; then
               echo "::error::Total coverage ${TOTAL_COV:-unknown}% is below required threshold ${MIN_COVERAGE}%"
