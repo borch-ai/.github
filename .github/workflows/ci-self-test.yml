@@ -10,7 +10,9 @@ on:
       - '.github/workflows/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/pull_request_template.md'
+      - 'scripts/**'
       - 'taskfiles/**'
+      - 'templates/**'
       - 'tests/**'
   pull_request:
     branches: [main]
@@ -82,6 +84,9 @@ jobs:
 
       - name: Verify Shared Taskfiles
         run: ./tests/taskfiles/run-self-test.sh
+
+      - name: Run PR Review Driver Unit Tests
+        run: python3 -m unittest discover -s tests -v
 
   test-build-runner:
     name: Test Build Runner (${{ matrix.fixture }})

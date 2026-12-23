@@ -12,6 +12,7 @@ This directory contains reusable, contract-conforming [Taskfile](https://taskfil
 
 - **`taskfiles/go.yml`**: Shared Go build tasks conforming to [Build Task Contract v1](../docs/build-contract.md). Provides all 10 required contract tasks (`all`, `build`, `test`, `lint`, `fmt`, `tidy`, `vuln`, `check-coverage`, `clean`, `install-hooks`).
 - **`taskfiles/hooks.yml`**: Shared Git hook management tasks. Provides `install-hooks` to install the standard pre-push hook into `.git/hooks/pre-push`.
+- **`taskfiles/pr-review.yml`**: Shared 4-round `Lite` Copilot PR approval loop tasks (`pr-install`, `pr-wait`, `pr-threads`, `pr-resolve`, `pr-ack`, `pr-rerequest`, `pr-loop-reset`) backed by zero-dependency [`scripts/pr_review.py`](../scripts/pr_review.py).
 
 ## Distribution Mechanism: Remote Include
 
@@ -154,3 +155,35 @@ tasks:
     cmds:
       - CGO_ENABLED=1 go build -o bin/custom ./cmd/custom
 ```
+
+## Consuming the PR Review Loop (`taskfiles/pr-review.yml`)
+
+Add `taskfiles/pr-review.yml` with `flatten: true` to expose all 7 PR review tasks (`pr-install`, `pr-wait`, `pr-threads`, `pr-resolve`, `pr-ack`, `pr-rerequest`, `pr-loop-reset`) at the root of any Go or Python repository:
+
+```yaml
+includes:
+  review:
+    taskfile: https://raw.githubusercontent.com/borch-ai/.github/<tag>/taskfiles/pr-review.yml
+    flatten: true
+    vars:
+      PR_REVIEW_REF: '<tag>'
+      # Optional SHA-256 verification (recommended when pinning a release tag):
+      # PR_REVIEW_SHA256: '<sha256-of-scripts/pr_review.py>'
+```
+
+Install the shared zero-dependency Python driver once per machine (or override `PR_REVIEW_SCRIPT` / keep a local `./scripts/pr_review.py`):
+
+```bash
+task pr-install
+```
+
+### PR Review Loop Variables
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `PYTHON` | `python3` | Python 3.9+ interpreter used to invoke `pr_review.py` (stdlib only). |
+| `PR_REVIEW_SCRIPT` | `""` | Explicit path to `pr_review.py` (takes precedence over `./scripts/pr_review.py` and `PR_REVIEW_CACHE_DIR`). |
+| `PR_REVIEW_CACHE_DIR` | `~/.local/share/borch-ai` | Directory where `task pr-install` stores the shared `pr_review.py` copy. |
+| `PR_REVIEW_REF` | `main` | Git ref/tag of `borch-ai/.github` fetched by `task pr-install`. |
+| `PR_REVIEW_SHA256` | `""` | Optional expected SHA-256 hex digest verified during `task pr-install` and before every `pr-*` invocation. |
+| `BORCH_PR_MAX_ROUNDS` | `4` | Default maximum Copilot review rounds enforced by `pr-wait` and `pr-rerequest`. |
