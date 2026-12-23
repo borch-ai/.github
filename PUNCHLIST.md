@@ -27,7 +27,7 @@ Query active work across the organization:
 gh search issues --owner borch-ai --state open
 ```
 
-Track issue status and relationships with native GitHub sidebar metadata (`Type`, `Priority`, `Effort`, `Sub-issues`, and `Blocked by` dependencies) and close issues via `Closes #<number>` in PR descriptions rather than maintaining task checklists in Git.
+Track issue status and relationships with native GitHub sidebar metadata (`Type`, `Priority`, `Effort`, `Sub-issues`, and `Blocked by` dependencies) and close issues via `Closes #<number>` (same repository) or `Closes owner/repo#<number>` (cross-repository) in PR descriptions rather than maintaining task checklists in Git.
 
 ### Active Entry Points
 
