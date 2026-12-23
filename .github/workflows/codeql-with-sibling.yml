@@ -130,6 +130,7 @@ jobs:
         with:
           build-runner: ${{ inputs.build-runner }}
           task-version: ${{ inputs.task-version }}
+          required-tasks: build
           working-directory: ${{ inputs.repo-path }}
 
       - name: Build
