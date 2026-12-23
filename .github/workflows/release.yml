@@ -4,11 +4,21 @@ on:
   push:
     branches:
       - main
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - 'taskfiles/**'
+      - '.markdownlint.json'
+      - 'templates/**'
 
-permissions:
-  contents: write # Required to push tags/create releases
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
   release:
-    uses: borch-ai/.github/.github/workflows/release-basic.yml@main
-    secrets: inherit
+    permissions:
+      contents: write # Required to push tags/create releases
+    uses: ./.github/workflows/release-basic.yml # zizmor: ignore[self-repository]

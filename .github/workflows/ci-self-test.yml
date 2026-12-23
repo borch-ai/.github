@@ -1,6 +1,6 @@
 name: CI Self-Test
 # Validates the workflows and scripts in this repository itself.
-# Runs yamllint over all workflow files and actionlint to catch structural errors.
+# Runs yamllint, shellcheck, actionlint, and zizmor over all workflow files.
 
 on:
   push:
@@ -17,15 +17,19 @@ on:
   pull_request:
     branches: [main]
 
-permissions:
-  contents: read
-  pull-requests: read
-  statuses: write
+concurrency:
+  group: ci-self-test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
 
 jobs:
   lint-workflows:
     name: Lint Workflow and Taskfile YAML
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -34,6 +38,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run Yamllint
         uses: ibiqlik/action-yamllint@2576378a8e339169678f9939646ee3ee325e845c # v3
@@ -56,11 +62,21 @@ jobs:
       - name: Run actionlint
         uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
         with:
-          version: 1.7.7
+          version: 1.7.12
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          inputs: .github/workflows .github/actions
+          advanced-security: false
+          annotations: true
 
   test-taskfiles:
     name: Test Shared Taskfiles
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -69,6 +85,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -91,6 +109,9 @@ jobs:
   test-build-runner:
     name: Test Build Runner (${{ matrix.fixture }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -109,6 +130,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -118,7 +141,7 @@ jobs:
 
       - name: Detect build runner
         id: detect
-        uses: ./.github/actions/setup-build-runner
+        uses: ./.github/actions/setup-build-runner # zizmor: ignore[self-repository]
         with:
           build-runner: auto
           working-directory: ${{ matrix.working-dir }}
@@ -133,20 +156,31 @@ jobs:
   pr-title:
     name: Validate PR Title
     if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/pr-title.yml
+    permissions:
+      statuses: write
+      pull-requests: read
+    uses: ./.github/workflows/pr-title.yml # zizmor: ignore[self-repository]
 
   pr-description:
     name: Validate PR Description
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    uses: ./.github/workflows/pr-description.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/pr-description.yml # zizmor: ignore[self-repository]
 
   markdown-lint:
     name: Lint Markdown Files
-    uses: ./.github/workflows/markdown-lint.yml
+    permissions:
+      contents: read
+    uses: ./.github/workflows/markdown-lint.yml # zizmor: ignore[self-repository]
 
   markdown-link-check:
     name: Check Markdown Links
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -155,6 +189,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check links
         uses: gaurav-nelson/github-action-markdown-link-check@3c3b66f1f7d0900e37b71eca45b63ea9eedfce31 # v1.0.17
@@ -165,6 +201,10 @@ jobs:
     name: Scan Secrets
     if: github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -175,6 +215,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Run Gitleaks
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
@@ -185,8 +226,10 @@ jobs:
   budget-auditor:
     name: Audit Token Budget
     if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/powerword-budget-auditor.yml
-    secrets: inherit
+    uses: ./.github/workflows/powerword-budget-auditor.yml # zizmor: ignore[self-repository]
+    secrets:
+      CI_APP_ID: ${{ secrets.CI_APP_ID }}
+      CI_APP_PRIVATE_KEY: ${{ secrets.CI_APP_PRIVATE_KEY }}
     permissions:
       pull-requests: write
       issues: write

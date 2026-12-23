@@ -56,6 +56,11 @@ on:
         type: string
         required: false
         default: "v1.3.0"
+      app-token-repositories:
+        description: "Comma or newline-separated repository names within the org to scope the GitHub App token to"
+        type: string
+        required: false
+        default: "powerword"
 
 permissions:
   contents: write
@@ -78,6 +83,24 @@ jobs:
         with:
           path: ${{ inputs.repo-path }}
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve App Token Repositories
+        if: inputs.sibling-repo != '' || env.CI_APP_ID != ''
+        id: app-repos
+        env:
+          SIBLING_REPO: ${{ inputs.sibling-repo }}
+          EXTRA_REPOS: ${{ inputs.app-token-repositories }}
+        run: |
+          REPOS=$(printf '%s' "$EXTRA_REPOS" | tr '\n' ',' | tr -d '[:space:]' | tr -s ',' | sed 's/^,//; s/,$//')
+          if [ -n "$SIBLING_REPO" ]; then
+            SIBLING_NAME="${SIBLING_REPO##*/}"
+            case ",${REPOS}," in
+              *",${SIBLING_NAME},"*) ;;
+              *) REPOS="${REPOS:+${REPOS},}${SIBLING_NAME}" ;;
+            esac
+          fi
+          echo "repositories=${REPOS}" >> "$GITHUB_OUTPUT"
 
       - name: Generate GitHub App Token
         if: inputs.sibling-repo != '' || env.CI_APP_ID != ''
@@ -87,6 +110,8 @@ jobs:
           app-id: ${{ secrets.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.app-repos.outputs.repositories }}
+          permission-contents: read
 
       - name: Checkout Sibling (${{ inputs.sibling-repo }})
         if: inputs.sibling-repo != ''
@@ -95,6 +120,7 @@ jobs:
           repository: ${{ inputs.sibling-repo }}
           path: ${{ inputs.sibling-path }}
           token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
 
       - name: Create Sibling Symlink
         if: inputs.sibling-repo != '' && inputs.repo-path == '.'
@@ -192,28 +218,34 @@ jobs:
         working-directory: ${{ inputs.repo-path }}
         env:
           POWERWORD_LINT_STRICT: "1"
-        run: ${{ steps.detect.outputs.runner }} lint
+          RUNNER: ${{ steps.detect.outputs.runner }}
+        run: '"$RUNNER" lint'
 
       - name: Check Dependency Tidy Hygiene
         working-directory: ${{ inputs.repo-path }}
+        env:
+          RUNNER: ${{ steps.detect.outputs.runner }}
         run: |
-          ${{ steps.detect.outputs.runner }} tidy
+          "$RUNNER" tidy
           git diff --exit-code go.mod go.sum
 
       - name: Run Vulnerability Scan
         working-directory: ${{ inputs.repo-path }}
-        run: ${{ steps.detect.outputs.runner }} vuln
+        env:
+          RUNNER: ${{ steps.detect.outputs.runner }}
+        run: '"$RUNNER" vuln'
 
       - name: Run Tests & Check Coverage
         working-directory: ${{ inputs.repo-path }}
         env:
           MIN_COVERAGE: ${{ inputs.coverage-threshold }}
           COVERAGE_THRESHOLD: ${{ inputs.coverage-threshold }}
+          RUNNER: ${{ steps.detect.outputs.runner }}
         run: |
-          if [ "${{ steps.detect.outputs.runner }}" = "make" ]; then
+          if [ "$RUNNER" = "make" ]; then
             make check-coverage "MIN_COVERAGE=${MIN_COVERAGE}" "COVERAGE_THRESHOLD=${COVERAGE_THRESHOLD}"
           else
-            ${{ steps.detect.outputs.runner }} check-coverage
+            "$RUNNER" check-coverage
           fi
 
       - name: Run Semantic Release
@@ -234,11 +266,11 @@ jobs:
           VERSION_NUM="${VERSION#v}"
           VERSION_TAG="v${VERSION_NUM}"
           echo "Building version ${VERSION_TAG}..."
-          GOOS=darwin GOARCH=amd64 go build -ldflags "-X github.com/${{ github.repository }}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-darwin-amd64" "./cmd/${BINARY_NAME}"
-          GOOS=darwin GOARCH=arm64 go build -ldflags "-X github.com/${{ github.repository }}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-darwin-arm64" "./cmd/${BINARY_NAME}"
-          GOOS=linux GOARCH=amd64 go build -ldflags "-X github.com/${{ github.repository }}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-linux-amd64" "./cmd/${BINARY_NAME}"
-          GOOS=linux GOARCH=arm64 go build -ldflags "-X github.com/${{ github.repository }}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-linux-arm64" "./cmd/${BINARY_NAME}"
-          GOOS=windows GOARCH=amd64 go build -ldflags "-X github.com/${{ github.repository }}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-windows-amd64.exe" "./cmd/${BINARY_NAME}"
+          GOOS=darwin GOARCH=amd64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-darwin-amd64" "./cmd/${BINARY_NAME}"
+          GOOS=darwin GOARCH=arm64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-darwin-arm64" "./cmd/${BINARY_NAME}"
+          GOOS=linux GOARCH=amd64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-linux-amd64" "./cmd/${BINARY_NAME}"
+          GOOS=linux GOARCH=arm64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-linux-arm64" "./cmd/${BINARY_NAME}"
+          GOOS=windows GOARCH=amd64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-windows-amd64.exe" "./cmd/${BINARY_NAME}"
 
       - name: Upload Binaries to GitHub Release
         if: steps.semrel.outputs.version != ''

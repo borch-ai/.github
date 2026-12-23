@@ -48,6 +48,10 @@ on:
         description: "Force-enable actions/dependency-review-action on private repos with GHAS enabled"
         type: boolean
         default: false
+      app-token-repositories:
+        description: "Comma or newline-separated repository names within the org to scope the GitHub App token to"
+        type: string
+        default: "powerword"
 
 permissions:
   contents: read
@@ -90,6 +94,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Run Gitleaks
         if: steps.changes.outputs.code != 'false' && github.actor != 'dependabot[bot]'
@@ -160,6 +165,8 @@ jobs:
           app-id: ${{ secrets.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ inputs.app-token-repositories }}
+          permission-contents: read
 
       - name: Configure Git for Private Modules
         if: steps.changes.outputs.code != 'false' && env.CI_APP_ID != ''
@@ -287,6 +294,8 @@ jobs:
       - name: Checkout Code
         if: steps.changes.outputs.code != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Note: GitHub Dependency Review API returns 403 on private Team-plan repos
       # without GHAS; run automatically on public repos or when explicitly enabled.
@@ -333,6 +342,8 @@ jobs:
           app-id: ${{ secrets.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ inputs.app-token-repositories }}
+          permission-contents: read
 
       - name: Configure Git for Private Modules
         if: steps.changes.outputs.code != 'false' && env.CI_APP_ID != ''
@@ -415,7 +426,9 @@ jobs:
         if: steps.changes.outputs.code != 'false'
         id: tidy
         working-directory: ${{ inputs.working-directory }}
-        run: ${{ steps.detect.outputs.runner }} tidy && git diff --exit-code go.mod go.sum
+        env:
+          RUNNER: ${{ steps.detect.outputs.runner }}
+        run: '"$RUNNER" tidy && git diff --exit-code go.mod go.sum'
 
       - name: Run Vulnerability Scan
         if: steps.changes.outputs.code != 'false'
@@ -469,7 +482,9 @@ jobs:
         if: steps.changes.outputs.code != 'false'
         id: build
         working-directory: ${{ inputs.working-directory }}
-        run: ${{ steps.detect.outputs.runner }} build
+        env:
+          RUNNER: ${{ steps.detect.outputs.runner }}
+        run: '"$RUNNER" build'
 
       - name: Write Security & Tests Summary
         if: always()
