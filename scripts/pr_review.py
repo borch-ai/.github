@@ -331,6 +331,14 @@ def active_copilot_reviews(
     ]
 
 
+def latest_submitted_copilot_review(
+    reviews: list[dict[str, Any]], head: str
+) -> dict[str, Any] | None:
+    """Return Copilot's most recent submitted review on HEAD, including `DISMISSED` reviews."""
+    on_head = [r for r in submitted_copilot_reviews(reviews) if r.get("commit_id") == head]
+    return on_head[-1] if on_head else None
+
+
 def latest_copilot_review(
     reviews: list[dict[str, Any]],
     head: str,
@@ -457,6 +465,8 @@ def classify(
         return "copilot_failed"
     if timed_out:
         return "timeout"
+    if round_num > max_rounds:
+        return "round_limit"
     if not threads and not body_findings and not changes_requested and ci == "passed":
         return "clean"
     if round_num >= max_rounds:
@@ -787,14 +797,40 @@ def rerequest_copilot_review(
 ) -> dict[str, Any]:
     """Request a fresh Copilot review on the PR's current HEAD and arm the marker for `wait`.
 
-    Records the latest existing Copilot review ID on HEAD so the next `wait` blocks until a new
-    review arrives instead of immediately returning the pre-rerequest review.
+    Records the latest submitted Copilot review ID on HEAD (including dismissed reviews) so the
+    next `wait` blocks until a new review arrives and counts toward the round cap. Refuses to
+    issue a new request once the PR's review loop has exhausted its round cap or hit a terminal
+    `copilot_failed` / `round_limit` state.
     """
+    if max_rounds < 1:
+        raise ValueError(f"max_rounds must be >= 1, got {max_rounds}")
     slug = validate_repo_slug(slug)
     marker_file = marker_file or marker_path(slug=slug, repo_dir=cwd)
+    existing = read_marker(marker_file)
+    same_pr = bool(existing) and existing.get("pr") == pr
+    prev_round = int(existing.get("round", 0)) if same_pr and existing is not None else 0
+    prev_max = (
+        int(existing.get("max_rounds", max_rounds))
+        if same_pr and existing is not None
+        else max_rounds
+    )
+    effective_max = min(max_rounds, prev_max)
+    if same_pr and existing is not None:
+        prev_status = existing.get("status")
+        if prev_status in {"round_limit", "copilot_failed"}:
+            raise ValueError(
+                f"PR #{pr} is already in terminal state {prev_status!r} "
+                f"(round {prev_round}/{effective_max}); hand off to a human or reset the marker"
+            )
+        if prev_round >= effective_max:
+            raise ValueError(
+                f"PR #{pr} already reached the round cap ({prev_round}/{effective_max}); "
+                "refusing to request another review round"
+            )
+
     head = head_sha(slug, pr, cwd=cwd)
     reviews = fetch_reviews(slug, pr, cwd=cwd)
-    latest = latest_copilot_review(reviews, head)
+    latest = latest_submitted_copilot_review(reviews, head)
     after_review_id = (latest or {}).get("id")
 
     run_gh(
@@ -809,10 +845,7 @@ def rerequest_copilot_review(
         cwd=cwd,
     )
 
-    existing = read_marker(marker_file)
-    same_pr = bool(existing) and existing.get("pr") == pr
-    prev_round = int(existing.get("round", 0)) if same_pr and existing is not None else 0
-    prev_max = int(existing.get("max_rounds", max_rounds)) if same_pr and existing is not None else max_rounds
+    head_changed = same_pr and existing is not None and existing.get("head") != head
     write_marker(
         marker_file,
         {
@@ -823,9 +856,9 @@ def rerequest_copilot_review(
             "decision_review_id": (existing or {}).get("decision_review_id") if same_pr else None,
             "wait_after_review_id": after_review_id,
             "wait_after_head": head if after_review_id is not None else None,
-            "rerequest_pending_round": after_review_id is not None and same_pr,
+            "rerequest_pending_round": same_pr and (after_review_id is not None or head_changed),
             "round": prev_round,
-            "max_rounds": prev_max,
+            "max_rounds": effective_max,
             "status": "rerequested",
             "consecutive_timeouts": 0,
             "state": "active",
@@ -1089,18 +1122,18 @@ def main(argv: list[str] | None = None) -> int:
         raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
         print(json.dumps(resolve_threads(slug, pr, json.loads(raw), cwd=cwd), indent=2))
     elif args.command == "rerequest":
-        print(
-            json.dumps(
-                rerequest_copilot_review(
-                    slug,
-                    pr,
-                    marker_file=mpath,
-                    max_rounds=args.max_rounds,
-                    cwd=cwd,
-                ),
-                indent=2,
+        try:
+            res = rerequest_copilot_review(
+                slug,
+                pr,
+                marker_file=mpath,
+                max_rounds=args.max_rounds,
+                cwd=cwd,
             )
-        )
+        except ValueError as exc:
+            print(json.dumps({"rerequested": False, "error": str(exc)}))
+            return 1
+        print(json.dumps(res, indent=2))
     return 0
 
 

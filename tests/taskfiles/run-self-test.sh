@@ -143,6 +143,7 @@ verify_starter_and_shim() {
   test ! -d bin
   test ! -f coverage.out
 
+  cd "$REPO_ROOT"
   rm -rf "$TMP_SHIM_DIR"
   trap - EXIT
 }
@@ -150,8 +151,9 @@ verify_starter_and_shim() {
 verify_pr_review_taskfile() {
   echo "==> Verifying shared PR review Taskfile..."
   REPO_ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd)
+  cd "$REPO_ROOT"
   TMP_PR_DIR=$(mktemp -d)
-  trap 'rm -rf "$TMP_PR_DIR"' EXIT
+  trap 'cd "$REPO_ROOT" && rm -rf "$TMP_PR_DIR"' EXIT
 
   TASK_LIST=$(task -t "$REPO_ROOT/taskfiles/pr-review.yml" --color=false --list-all)
   for task_name in pr-install pr-wait pr-threads pr-resolve pr-ack pr-rerequest pr-loop-reset; do
@@ -185,6 +187,7 @@ EOF
     exit 1
   fi
 
+  cd "$REPO_ROOT"
   rm -rf "$TMP_PR_DIR"
   trap - EXIT
 }

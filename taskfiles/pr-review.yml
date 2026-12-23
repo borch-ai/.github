@@ -14,6 +14,7 @@ vars:
 tasks:
   pr-install:
     desc: "Install or update shared pr_review.py into PR_REVIEW_CACHE_DIR (verifies PR_REVIEW_SHA256 if set)"
+    silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_REF: '{{.PR_REVIEW_REF}}'
@@ -47,11 +48,13 @@ tasks:
 
   pr-wait:
     desc: "Block until Copilot reviewed HEAD + CI finished (optional: PR=<n> REPO=<owner/repo> TIMEOUT=<sec> MAX_ROUNDS=<n>)"
+    silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
       PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
       PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
       BORCH_PR_MAX_ROUNDS: '{{.BORCH_PR_MAX_ROUNDS}}'
       PR_NUM: '{{.PR | default ""}}'
       PR_REPO: '{{.REPO | default ""}}'
@@ -64,6 +67,8 @@ tasks:
           SCRIPT="$PR_REVIEW_SCRIPT"
         elif [ -f "./scripts/pr_review.py" ]; then
           SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
         elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
           SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
         else
@@ -90,11 +95,13 @@ tasks:
 
   pr-threads:
     desc: "List unresolved PR review threads as JSON (optional: PR=<n> REPO=<owner/repo>)"
+    silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
       PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
       PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
       PR_NUM: '{{.PR | default ""}}'
       PR_REPO: '{{.REPO | default ""}}'
     cmds:
@@ -104,6 +111,8 @@ tasks:
           SCRIPT="$PR_REVIEW_SCRIPT"
         elif [ -f "./scripts/pr_review.py" ]; then
           SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
         elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
           SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
         else
@@ -128,11 +137,13 @@ tasks:
 
   pr-resolve:
     desc: "Reply to + resolve PR threads from JSON file (required: FILE=<path>, optional: PR=<n> REPO=<owner/repo>)"
+    silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
       PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
       PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
       PR_NUM: '{{.PR | default ""}}'
       PR_REPO: '{{.REPO | default ""}}'
       FILE_PATH: '{{.FILE | default ""}}'
@@ -146,6 +157,8 @@ tasks:
           SCRIPT="$PR_REVIEW_SCRIPT"
         elif [ -f "./scripts/pr_review.py" ]; then
           SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
         elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
           SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
         else
@@ -171,11 +184,13 @@ tasks:
 
   pr-ack:
     desc: "Acknowledge body findings or threadless change requests (required: REVIEW=<id> REASON=<text>, optional: KIND=body_findings|changes_requested PR=<n> REPO=<owner/repo>)"
+    silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
       PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
       PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
       PR_NUM: '{{.PR | default ""}}'
       PR_REPO: '{{.REPO | default ""}}'
       REVIEW_ID: '{{.REVIEW | default ""}}'
@@ -191,6 +206,8 @@ tasks:
           SCRIPT="$PR_REVIEW_SCRIPT"
         elif [ -f "./scripts/pr_review.py" ]; then
           SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
         elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
           SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
         else
@@ -216,11 +233,13 @@ tasks:
 
   pr-rerequest:
     desc: "Request a fresh Copilot review on the current PR HEAD (optional: PR=<n> REPO=<owner/repo>)"
+    silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
       PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
       PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
       BORCH_PR_MAX_ROUNDS: '{{.BORCH_PR_MAX_ROUNDS}}'
       PR_NUM: '{{.PR | default ""}}'
       PR_REPO: '{{.REPO | default ""}}'
@@ -231,6 +250,8 @@ tasks:
           SCRIPT="$PR_REVIEW_SCRIPT"
         elif [ -f "./scripts/pr_review.py" ]; then
           SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
         elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
           SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
         else
@@ -255,11 +276,13 @@ tasks:
 
   pr-loop-reset:
     desc: "Clear the PR review-loop marker (disarms the Stop hook; optional: REPO=<owner/repo>)"
+    silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
       PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
       PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
       PR_REPO: '{{.REPO | default ""}}'
     cmds:
       - |
@@ -268,6 +291,8 @@ tasks:
           SCRIPT="$PR_REVIEW_SCRIPT"
         elif [ -f "./scripts/pr_review.py" ]; then
           SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
         elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
           SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
         else

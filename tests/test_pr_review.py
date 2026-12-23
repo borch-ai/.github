@@ -455,6 +455,94 @@ class TestWaitRerequestAndResolve(unittest.TestCase):
             self.assertIsNone(final_marker["wait_after_review_id"])  # type: ignore[index]
             self.assertFalse(final_marker["rerequest_pending_round"])  # type: ignore[index]
 
+    def test_rerequest_after_dismissed_review_tracks_boundary_and_round(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            mfile = Path(tmp) / "m_dismissed_rereq.json"
+            prr.write_marker(
+                mfile,
+                {
+                    "pr": 65,
+                    "head": HEAD,
+                    "round": 1,
+                    "max_rounds": 4,
+                    "status": "changes_needed",
+                    "state": "active",
+                    "acked_reviews": [],
+                },
+            )
+            dismissed = make_review(rid=2501, state="DISMISSED", body="Old dismissed review")
+            with (
+                mock.patch.object(prr, "head_sha", return_value=HEAD),
+                mock.patch.object(prr, "fetch_reviews", return_value=[dismissed]),
+                mock.patch.object(prr, "run_gh", return_value="{}"),
+            ):
+                res = prr.rerequest_copilot_review(SLUG, 65, marker_file=mfile)
+
+            self.assertEqual(res["wait_after_review_id"], 2501)
+            marker = prr.read_marker(mfile)
+            self.assertIsNotNone(marker)
+            self.assertTrue(marker["rerequest_pending_round"])  # type: ignore[index]
+
+            r_new = make_review(rid=2505, state="APPROVED", body="Approved")
+            with (
+                mock.patch.object(prr, "head_sha", return_value=HEAD),
+                mock.patch.object(prr, "fetch_reviews", return_value=[dismissed, r_new]),
+                mock.patch.object(
+                    prr, "fetch_checks", return_value=[{"name": "CI", "bucket": "pass"}]
+                ),
+                mock.patch.object(prr, "fetch_unresolved_threads", return_value=[]),
+            ):
+                summary = prr.wait_for_review(
+                    65, slug=SLUG, marker_file=mfile, clock=lambda: 0.0, sleep=lambda _s: None
+                )
+            self.assertEqual(summary["status"], "clean")
+            self.assertEqual(summary["round"], 2)
+            self.assertTrue(summary["copilot_approved"])
+
+    def test_rerequest_rejects_exhausted_or_terminal_marker_before_gh(self) -> None:
+        self.assertEqual(
+            prr.classify("reviewed", "passed", [], timed_out=False, round_num=5, max_rounds=4),
+            "round_limit",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, marker in (
+                (
+                    "at_cap",
+                    {"pr": 66, "head": HEAD, "round": 4, "max_rounds": 4, "status": "clean", "state": "done"},
+                ),
+                (
+                    "round_limit",
+                    {"pr": 66, "head": HEAD, "round": 4, "max_rounds": 4, "status": "round_limit", "state": "done"},
+                ),
+                (
+                    "copilot_failed",
+                    {"pr": 66, "head": HEAD, "round": 1, "max_rounds": 4, "status": "copilot_failed", "state": "done"},
+                ),
+            ):
+                mfile = Path(tmp) / f"{name}.json"
+                prr.write_marker(mfile, marker)
+                with (
+                    mock.patch.object(prr, "run_gh") as mock_gh,
+                    mock.patch.object(prr, "head_sha") as mock_head,
+                ):
+                    with self.assertRaises(ValueError):
+                        prr.rerequest_copilot_review(SLUG, 66, marker_file=mfile)
+                    mock_gh.assert_not_called()
+                    mock_head.assert_not_called()
+
+            # Verify CLI exits 1 with structured JSON when cap is reached.
+            cap_marker = Path(tmp) / "at_cap.json"
+            buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"BORCH_PR_MARKER": str(cap_marker)}),
+                redirect_stdout(buf),
+            ):
+                rc = prr.main(["rerequest", "--repo", SLUG, "--pr", "66"])
+            self.assertEqual(rc, 1)
+            payload = json.loads(buf.getvalue())
+            self.assertFalse(payload["rerequested"])
+            self.assertIn("round cap", payload["error"])
+
     def test_timeout_retry_and_round_limit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             mfile = Path(tmp) / "m_to.json"
