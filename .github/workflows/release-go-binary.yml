@@ -36,6 +36,26 @@ on:
         type: string
         required: false
         default: "3.54.0"
+      golangci-lint-version:
+        description: "Pinned golangci-lint v2 version to install"
+        type: string
+        required: false
+        default: "v2.12.2"
+      powerword-version:
+        description: "Pinned borch-ai/powerword release tag to download for CLI checks"
+        type: string
+        required: false
+        default: "v1.75.0"
+      powerword-sha256:
+        description: "Expected SHA-256 checksum for powerword-linux-amd64 at powerword-version"
+        type: string
+        required: false
+        default: "d29472898e8a033bdcc6b55083ad2f29dd1decec377986e342fcbededb6bc76c"
+      govulncheck-version:
+        description: "Pinned govulncheck version used for caching $GOPATH/bin/govulncheck"
+        type: string
+        required: false
+        default: "v1.3.0"
 
 permissions:
   contents: write
@@ -44,6 +64,7 @@ jobs:
   release:
     name: Build & Release
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       CI_APP_ID: ${{ secrets.CI_APP_ID }}
     steps:
@@ -77,135 +98,93 @@ jobs:
 
       - name: Create Sibling Symlink
         if: inputs.sibling-repo != '' && inputs.repo-path == '.'
-        run: ln -s "$GITHUB_WORKSPACE/${{ inputs.sibling-path }}" "$GITHUB_WORKSPACE/../${{ inputs.sibling-path }}"
+        env:
+          SIBLING_PATH: ${{ inputs.sibling-path }}
+        run: ln -s "${GITHUB_WORKSPACE}/${SIBLING_PATH}" "${GITHUB_WORKSPACE}/../${SIBLING_PATH}"
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ inputs.repo-path }}/go.mod
           cache: true
 
-      - name: Install Sibling CLI
-        if: inputs.sibling-repo != ''
+      - name: Resolve Go bin directory
+        id: go-env
         run: |
-          cd ${{ inputs.sibling-path }}
-          go install ./cmd/...
+          GOBIN_DIR=$(go env GOBIN)
+          if [ -z "$GOBIN_DIR" ]; then
+            GOBIN_DIR="$(go env GOPATH)/bin"
+          fi
+          echo "gobin=$GOBIN_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Cache govulncheck binary
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.go-env.outputs.gobin }}/govulncheck
+          key: govulncheck-${{ runner.os }}-${{ runner.arch }}-${{ steps.setup-go.outputs.go-version }}-${{ inputs.govulncheck-version }}
+
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: ${{ inputs.golangci-lint-version }}
+          install-only: true
+          working-directory: ${{ inputs.repo-path }}
 
       - name: Configure Git for Private Modules
         if: inputs.sibling-repo == '' && env.CI_APP_ID != ''
-        run: |
-          git config --global url."https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/".insteadOf "https://github.com/"
-
-      - name: Install powerword
-        if: inputs.sibling-repo == '' && env.CI_APP_ID != ''
-        run: GOPRIVATE="github.com/borch-ai/*" go install github.com/borch-ai/powerword/cmd/powerword@latest
-
-      - name: Check for Taskfile
-        id: check-taskfile
-        working-directory: ${{ inputs.repo-path }}
         env:
-          BUILD_RUNNER: ${{ inputs.build-runner }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          case "$BUILD_RUNNER" in
-            auto|make|task) ;;
-            *)
-              echo "::error::Invalid build-runner '$BUILD_RUNNER' (must be auto, make, or task)"
-              exit 1
-              ;;
-          esac
-          TASKFILE_NAME=""
-          for name in Taskfile.yml taskfile.yml Taskfile.yaml taskfile.yaml Taskfile.dist.yml taskfile.dist.yml Taskfile.dist.yaml taskfile.dist.yaml; do
-            if [ -f "$name" ]; then
-              TASKFILE_NAME="$name"
-              break
-            fi
-          done
-          echo "taskfile=$TASKFILE_NAME" >> "$GITHUB_OUTPUT"
-          if [ "$BUILD_RUNNER" = "task" ] || { [ "$BUILD_RUNNER" = "auto" ] && [ -n "$TASKFILE_NAME" ]; }; then
-            echo "install-task=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "install-task=false" >> "$GITHUB_OUTPUT"
-          fi
+          git config --global "url.https://x-access-token:${APP_TOKEN}@github.com/.insteadOf" "https://github.com/"
 
-      - name: Install Task
-        if: steps.check-taskfile.outputs.install-task == 'true'
-        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+      - name: Cache powerword binary
+        if: github.repository != 'borch-ai/powerword' && env.CI_APP_ID != ''
+        id: cache-powerword
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          version: ${{ inputs.task-version }}
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/powerword-bin
+          key: powerword-${{ runner.os }}-${{ runner.arch }}-${{ inputs.powerword-version }}-${{ inputs.powerword-sha256 }}
 
-      - name: Detect build runner
-        id: detect
-        working-directory: ${{ inputs.repo-path }}
+      - name: Download and Verify powerword Binary
+        if: github.repository != 'borch-ai/powerword' && env.CI_APP_ID != ''
         env:
-          BUILD_RUNNER: ${{ inputs.build-runner }}
-          TASKFILE_NAME: ${{ steps.check-taskfile.outputs.taskfile }}
-          REQUIRED_TASKS: "all lint tidy vuln check-coverage build"
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PW_VERSION: ${{ inputs.powerword-version }}
+          PW_SHA256: ${{ inputs.powerword-sha256 }}
+          PW_DIR: ${{ runner.temp }}/powerword-bin
+          CACHE_HIT: ${{ steps.cache-powerword.outputs.cache-hit }}
         run: |
-          if [ "$BUILD_RUNNER" = "make" ]; then
-            echo "runner=make" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ "$BUILD_RUNNER" = "task" ]; then
-            if [ -z "$TASKFILE_NAME" ] || [ ! -f "$TASKFILE_NAME" ]; then
-              echo "::error::build-runner is set to 'task', but no Taskfile was found in $(pwd)"
-              exit 1
-            fi
-            TASK_ERR_FILE=$(mktemp)
-            if ! TASK_JSON=$(task --list-all --json 2>"$TASK_ERR_FILE"); then
-              TASK_ERR=$(tr '\n' ' ' < "$TASK_ERR_FILE")
-              rm -f "$TASK_ERR_FILE"
-              echo "::error::Failed to evaluate $TASKFILE_NAME with 'task --list-all --json' (remote includes in unattended CI must pin 'checksum:'): $TASK_ERR"
-              exit 1
-            fi
-            rm -f "$TASK_ERR_FILE"
-            if ! printf '%s\n' "$TASK_JSON" | jq -r '.tasks[]?.name // empty' >/dev/null 2>&1; then
-              echo "::error::Failed to parse JSON output from 'task --list-all --json' for $TASKFILE_NAME"
-              exit 1
-            fi
-            echo "runner=task" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ -z "$TASKFILE_NAME" ] || [ ! -f "$TASKFILE_NAME" ]; then
-            echo "runner=make" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          TASK_ERR_FILE=$(mktemp)
-          if ! TASK_JSON=$(task --list-all --json 2>"$TASK_ERR_FILE"); then
-            TASK_ERR=$(tr '\n' ' ' < "$TASK_ERR_FILE")
-            rm -f "$TASK_ERR_FILE"
-            echo "::error::Failed to evaluate $TASKFILE_NAME with 'task --list-all --json' (remote includes in unattended CI must pin 'checksum:'): $TASK_ERR"
+          set -euo pipefail
+          if ! printf '%s' "$PW_SHA256" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+            echo "::error::Invalid powerword-sha256 '$PW_SHA256' (expected 64-character hex SHA-256)"
             exit 1
           fi
-          rm -f "$TASK_ERR_FILE"
-          if ! AVAILABLE_TASKS=$(printf '%s\n' "$TASK_JSON" | jq -r '.tasks[]?.name // empty' 2>/dev/null); then
-            echo "::error::Failed to parse JSON output from 'task --list-all --json' for $TASKFILE_NAME"
-            exit 1
+          mkdir -p "$PW_DIR"
+          if [ "$CACHE_HIT" != "true" ] || [ ! -x "$PW_DIR/powerword" ]; then
+            gh release download "$PW_VERSION" \
+              --repo borch-ai/powerword \
+              --pattern "powerword-linux-amd64" \
+              --dir "$PW_DIR" \
+              --clobber
+            mv "$PW_DIR/powerword-linux-amd64" "$PW_DIR/powerword"
+            chmod +x "$PW_DIR/powerword"
           fi
-          MISSING=""
-          for req in $REQUIRED_TASKS; do
-            if ! printf '%s\n' "$AVAILABLE_TASKS" | grep -Fxq "$req"; then
-              if [ -z "$MISSING" ]; then
-                MISSING="$req"
-              else
-                MISSING="$MISSING, $req"
-              fi
-            fi
-          done
-          if [ -z "$MISSING" ]; then
-            echo "runner=task" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ -f "Makefile" ] || [ -f "makefile" ] || [ -f "GNUmakefile" ]; then
-            echo "::warning::$TASKFILE_NAME found but missing required contract task(s) ($MISSING); falling back to Makefile"
-            echo "runner=make" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "::error::$TASKFILE_NAME found but missing required contract task(s) ($MISSING) and no Makefile present"
-          exit 1
+          printf '%s  %s\n' "$PW_SHA256" "$PW_DIR/powerword" | sha256sum -c -
+          echo "$PW_DIR" >> "$GITHUB_PATH"
+
+      - name: Setup Build Runner
+        id: detect
+        uses: borch-ai/.github/.github/actions/setup-build-runner@ee29b031264bd0c45282c2aa5e427a3cd6f5aceb # v0.6.0
+        with:
+          build-runner: ${{ inputs.build-runner }}
+          task-version: ${{ inputs.task-version }}
+          working-directory: ${{ inputs.repo-path }}
 
       - name: Run Linter
         working-directory: ${{ inputs.repo-path }}
+        env:
+          POWERWORD_LINT_STRICT: "1"
         run: ${{ steps.detect.outputs.runner }} lint
 
       - name: Check Dependency Tidy Hygiene
