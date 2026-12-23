@@ -3,6 +3,9 @@ name: Release Go Binary
 # with deterministic SHA256SUMS and optional SLSA build provenance attestations.
 #
 # Usage in caller:
+#   # Optional caller-level concurrency (must use a distinct group name from this
+#   # reusable workflow's built-in `release-go-binary-${{ github.repository }}`
+#   # group so the nested job does not deadlock waiting on its own caller):
 #   concurrency:
 #     group: release-${{ github.repository }}
 #     cancel-in-progress: false
@@ -92,7 +95,7 @@ on:
         default: false
 
 concurrency:
-  group: release-${{ github.repository }}
+  group: release-go-binary-${{ github.repository }}
   cancel-in-progress: false
 
 permissions:
