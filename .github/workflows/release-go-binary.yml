@@ -1,4 +1,23 @@
 name: Release Go Binary
+# Reusable workflow for building and publishing cross-platform Go release binaries
+# with deterministic SHA256SUMS and optional SLSA build provenance attestations.
+#
+# Usage in caller:
+#   concurrency:
+#     group: release-${{ github.repository }}
+#     cancel-in-progress: false
+#   permissions:
+#     contents: write
+#     id-token: write
+#     attestations: write
+#   jobs:
+#     release:
+#       uses: borch-ai/.github/.github/workflows/release-go-binary.yml@<sha>
+#       secrets: inherit
+#       with:
+#         binary-name: pithos
+#         sibling-repo: borch-ai/powerword
+#         sibling-path: powerword
 
 on:
   workflow_call:
@@ -61,9 +80,30 @@ on:
         type: string
         required: false
         default: "powerword"
+      cgo-enabled:
+        description: "Enable CGO during Go release builds (default: false for static pure-Go binaries; cross-compiling with CGO requires target C toolchains)"
+        type: boolean
+        required: false
+        default: false
+      skip-checks:
+        description: "Skip pre-release lint/tidy/vuln/coverage checks when already enforced by CI on push to main"
+        type: boolean
+        required: false
+        default: false
+      enable-attestation:
+        description: "Force-enable actions/attest-build-provenance on private repos (public repos attest automatically)"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -126,7 +166,10 @@ jobs:
         if: inputs.sibling-repo != '' && inputs.repo-path == '.'
         env:
           SIBLING_PATH: ${{ inputs.sibling-path }}
-        run: ln -s "${GITHUB_WORKSPACE}/${SIBLING_PATH}" "${GITHUB_WORKSPACE}/../${SIBLING_PATH}"
+        run: |
+          if [ ! -e "${GITHUB_WORKSPACE}/../${SIBLING_PATH}" ]; then
+            ln -s "${GITHUB_WORKSPACE}/${SIBLING_PATH}" "${GITHUB_WORKSPACE}/../${SIBLING_PATH}"
+          fi
 
       - name: Set up Go
         id: setup-go
@@ -136,6 +179,7 @@ jobs:
           cache: true
 
       - name: Resolve Go bin directory
+        if: "!inputs.skip-checks"
         id: go-env
         run: |
           GOBIN_DIR=$(go env GOBIN)
@@ -145,12 +189,14 @@ jobs:
           echo "gobin=$GOBIN_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Cache govulncheck binary
+        if: "!inputs.skip-checks"
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.go-env.outputs.gobin }}/govulncheck
           key: govulncheck-${{ runner.os }}-${{ runner.arch }}-${{ steps.setup-go.outputs.go-version }}-${{ inputs.govulncheck-version }}
 
       - name: Install golangci-lint
+        if: "!inputs.skip-checks"
         uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ inputs.golangci-lint-version }}
@@ -165,7 +211,7 @@ jobs:
           git config --global "url.https://x-access-token:${APP_TOKEN}@github.com/.insteadOf" "https://github.com/"
 
       - name: Cache powerword binary
-        if: github.repository != 'borch-ai/powerword' && (inputs.sibling-repo == '' || inputs.sibling-repo == 'borch-ai/powerword')
+        if: "!inputs.skip-checks && github.repository != 'borch-ai/powerword' && (inputs.sibling-repo == '' || inputs.sibling-repo == 'borch-ai/powerword')"
         id: cache-powerword
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -173,7 +219,7 @@ jobs:
           key: powerword-${{ runner.os }}-${{ runner.arch }}-${{ inputs.powerword-version }}-${{ inputs.powerword-sha256 }}
 
       - name: Download and Verify powerword Binary
-        if: github.repository != 'borch-ai/powerword' && (inputs.sibling-repo == '' || inputs.sibling-repo == 'borch-ai/powerword')
+        if: "!inputs.skip-checks && github.repository != 'borch-ai/powerword' && (inputs.sibling-repo == '' || inputs.sibling-repo == 'borch-ai/powerword')"
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           PW_VERSION: ${{ inputs.powerword-version }}
@@ -202,11 +248,12 @@ jobs:
       # Preserve sibling CLI installation for generic non-powerword sibling callers;
       # borch-ai/powerword uses the SHA-256-verified release binary above.
       - name: Install Sibling CLI
-        if: inputs.sibling-repo != '' && inputs.sibling-repo != 'borch-ai/powerword'
+        if: "!inputs.skip-checks && inputs.sibling-repo != '' && inputs.sibling-repo != 'borch-ai/powerword'"
         working-directory: ${{ inputs.sibling-path }}
         run: go install ./cmd/...
 
       - name: Setup Build Runner
+        if: "!inputs.skip-checks"
         id: detect
         uses: borch-ai/.github/.github/actions/setup-build-runner@ee29b031264bd0c45282c2aa5e427a3cd6f5aceb # v0.6.0
         with:
@@ -215,6 +262,7 @@ jobs:
           working-directory: ${{ inputs.repo-path }}
 
       - name: Run Linter
+        if: "!inputs.skip-checks"
         working-directory: ${{ inputs.repo-path }}
         env:
           POWERWORD_LINT_STRICT: "1"
@@ -222,6 +270,7 @@ jobs:
         run: '"$RUNNER" lint'
 
       - name: Check Dependency Tidy Hygiene
+        if: "!inputs.skip-checks"
         working-directory: ${{ inputs.repo-path }}
         env:
           RUNNER: ${{ steps.detect.outputs.runner }}
@@ -230,12 +279,14 @@ jobs:
           git diff --exit-code go.mod go.sum
 
       - name: Run Vulnerability Scan
+        if: "!inputs.skip-checks"
         working-directory: ${{ inputs.repo-path }}
         env:
           RUNNER: ${{ steps.detect.outputs.runner }}
         run: '"$RUNNER" vuln'
 
       - name: Run Tests & Check Coverage
+        if: "!inputs.skip-checks"
         working-directory: ${{ inputs.repo-path }}
         env:
           MIN_COVERAGE: ${{ inputs.coverage-threshold }}
@@ -255,30 +306,56 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           working-directory: ${{ inputs.repo-path }}
 
-      - name: Build Binaries
+      - name: Build Binaries and Generate Checksums
         if: steps.semrel.outputs.version != ''
         working-directory: ${{ inputs.repo-path }}
         env:
           VERSION: ${{ steps.semrel.outputs.version }}
           BINARY_NAME: ${{ inputs.binary-name }}
+          CGO_ENABLED_INPUT: ${{ inputs.cgo-enabled }}
         run: |
+          set -euo pipefail
+          rm -rf dist
           mkdir -p dist
           VERSION_NUM="${VERSION#v}"
           VERSION_TAG="v${VERSION_NUM}"
-          echo "Building version ${VERSION_TAG}..."
-          GOOS=darwin GOARCH=amd64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-darwin-amd64" "./cmd/${BINARY_NAME}"
-          GOOS=darwin GOARCH=arm64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-darwin-arm64" "./cmd/${BINARY_NAME}"
-          GOOS=linux GOARCH=amd64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-linux-amd64" "./cmd/${BINARY_NAME}"
-          GOOS=linux GOARCH=arm64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-linux-arm64" "./cmd/${BINARY_NAME}"
-          GOOS=windows GOARCH=amd64 go build -ldflags "-X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}" -o "dist/${BINARY_NAME}-windows-amd64.exe" "./cmd/${BINARY_NAME}"
+          if [ "$CGO_ENABLED_INPUT" = "true" ]; then
+            CGO_FLAG=1
+          else
+            CGO_FLAG=0
+          fi
+          LDFLAGS="-s -w -X github.com/${GITHUB_REPOSITORY}/internal/config.Version=${VERSION_TAG}"
+          echo "Building version ${VERSION_TAG} (CGO_ENABLED=${CGO_FLAG})..."
+          CGO_ENABLED="$CGO_FLAG" GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "dist/${BINARY_NAME}-darwin-amd64" "./cmd/${BINARY_NAME}"
+          CGO_ENABLED="$CGO_FLAG" GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o "dist/${BINARY_NAME}-darwin-arm64" "./cmd/${BINARY_NAME}"
+          CGO_ENABLED="$CGO_FLAG" GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "dist/${BINARY_NAME}-linux-amd64" "./cmd/${BINARY_NAME}"
+          CGO_ENABLED="$CGO_FLAG" GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o "dist/${BINARY_NAME}-linux-arm64" "./cmd/${BINARY_NAME}"
+          CGO_ENABLED="$CGO_FLAG" GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "dist/${BINARY_NAME}-windows-amd64.exe" "./cmd/${BINARY_NAME}"
+          (
+            cd dist
+            LC_ALL=C sha256sum "${BINARY_NAME}-"* > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
 
-      - name: Upload Binaries to GitHub Release
+      # Note: GitHub Artifact Attestations are enabled by default on public
+      # repositories; private repos on the GitHub Team plan return 404 unless
+      # upgraded to Enterprise Cloud (use enable-attestation: true to opt in).
+      - name: Attest Build Provenance
+        if: >-
+          steps.semrel.outputs.version != '' &&
+          (github.event.repository.visibility == 'public' || inputs.enable-attestation)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ inputs.repo-path }}/dist/SHA256SUMS
+
+      - name: Upload Binaries and Checksums to GitHub Release
         if: steps.semrel.outputs.version != ''
         working-directory: ${{ inputs.repo-path }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.semrel.outputs.version }}
         run: |
+          set -euo pipefail
           VERSION_NUM="${VERSION#v}"
           VERSION_TAG="v${VERSION_NUM}"
           gh release upload "$VERSION_TAG" dist/* --clobber
