@@ -139,7 +139,7 @@ jobs:
           git config --global "url.https://x-access-token:${APP_TOKEN}@github.com/.insteadOf" "https://github.com/"
 
       - name: Cache powerword binary
-        if: github.repository != 'borch-ai/powerword'
+        if: github.repository != 'borch-ai/powerword' && (inputs.sibling-repo == '' || inputs.sibling-repo == 'borch-ai/powerword')
         id: cache-powerword
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -147,7 +147,7 @@ jobs:
           key: powerword-${{ runner.os }}-${{ runner.arch }}-${{ inputs.powerword-version }}-${{ inputs.powerword-sha256 }}
 
       - name: Download and Verify powerword Binary
-        if: github.repository != 'borch-ai/powerword'
+        if: github.repository != 'borch-ai/powerword' && (inputs.sibling-repo == '' || inputs.sibling-repo == 'borch-ai/powerword')
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           PW_VERSION: ${{ inputs.powerword-version }}
@@ -172,6 +172,13 @@ jobs:
           fi
           printf '%s  %s\n' "$PW_SHA256" "$PW_DIR/powerword" | sha256sum -c -
           echo "$PW_DIR" >> "$GITHUB_PATH"
+
+      # Preserve sibling CLI installation for generic non-powerword sibling callers;
+      # borch-ai/powerword uses the SHA-256-verified release binary above.
+      - name: Install Sibling CLI
+        if: inputs.sibling-repo != '' && inputs.sibling-repo != 'borch-ai/powerword'
+        working-directory: ${{ inputs.sibling-path }}
+        run: go install ./cmd/...
 
       - name: Setup Build Runner
         id: detect

@@ -302,6 +302,16 @@ jobs:
         run: |
           echo "Docs-only PR detected; skipping Go tests/build while keeping required check green."
 
+      # Note: GitHub Dependency Review API returns 403 on private Team-plan repos
+      # without GHAS; run automatically on public repos or when explicitly enabled.
+      - name: Dependency Review
+        if: >-
+          github.event_name == 'pull_request' &&
+          steps.changes.outputs.code != 'false' &&
+          (github.event.repository.visibility == 'public' || inputs.enable-dependency-review)
+        id: dep-review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+
       - name: Check CI App Credentials for Sibling Checkout
         if: steps.changes.outputs.code != 'false' && env.CI_APP_ID == ''
         env:
@@ -320,17 +330,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ${{ inputs.repo-path }}
-
-      # Note: GitHub Dependency Review API returns 403 on private Team-plan repos
-      # without GHAS; run automatically on public repos or when explicitly enabled.
-      - name: Dependency Review
-        if: >-
-          github.event_name == 'pull_request' &&
-          steps.changes.outputs.code != 'false' &&
-          env.CI_APP_ID != '' &&
-          (github.event.repository.visibility == 'public' || inputs.enable-dependency-review)
-        id: dep-review
-        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
       - name: Generate GitHub App Token
         if: steps.changes.outputs.code != 'false' && env.CI_APP_ID != ''

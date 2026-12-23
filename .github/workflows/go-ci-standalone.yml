@@ -403,9 +403,16 @@ jobs:
           REPO_NAME: ${{ github.repository }}
           RUNNER: ${{ steps.detect.outputs.runner }}
         run: |
+          set -euo pipefail
           if [ "$REPO_NAME" != "borch-ai/powerword" ] && [ "$PW_AVAILABLE" != "true" ]; then
-            echo "::warning::powerword binary unavailable; running go test -race ./... directly."
+            echo "::warning::powerword binary unavailable; running go test -race ./... and enforcing coverage threshold (${MIN_COVERAGE}%) directly."
             go test -race -coverprofile=coverage.out ./...
+            TOTAL_COV=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/, "", $3); print $3}')
+            if [ -z "$TOTAL_COV" ] || ! awk -v cov="$TOTAL_COV" -v min="$MIN_COVERAGE" 'BEGIN { exit !(cov + 0 >= min + 0) }'; then
+              echo "::error::Total coverage ${TOTAL_COV:-unknown}% is below required threshold ${MIN_COVERAGE}%"
+              exit 1
+            fi
+            echo "Coverage ${TOTAL_COV}% meets threshold ${MIN_COVERAGE}%"
           elif [ "$RUNNER" = "make" ]; then
             make check-coverage "MIN_COVERAGE=${MIN_COVERAGE}" "COVERAGE_THRESHOLD=${COVERAGE_THRESHOLD}"
           else
