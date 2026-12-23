@@ -1,0 +1,322 @@
+# https://taskfile.dev
+# Borch-AI Shared PR Review Loop Taskfile (4-round Lite Copilot approval loop)
+# Requires Task v3.54.0+ and Python 3.9+ (stdlib only) + GitHub CLI (`gh`)
+version: '3'
+
+vars:
+  PYTHON: '{{.PYTHON | default "python3"}}'
+  PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT | default ""}}'
+  PR_REVIEW_REF: '{{.PR_REVIEW_REF | default ""}}'
+  PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256 | default ""}}'
+  PR_REVIEW_ALLOW_UNVERIFIED: '{{.PR_REVIEW_ALLOW_UNVERIFIED | default ""}}'
+  PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR | default (printf "%s/.local/share/borch-ai" .HOME)}}'
+  BORCH_PR_MAX_ROUNDS: '{{.BORCH_PR_MAX_ROUNDS | default "4"}}'
+
+tasks:
+  pr-install:
+    desc: "Install shared pr_review.py into PR_REVIEW_CACHE_DIR (requires PR_REVIEW_REF tag/SHA + PR_REVIEW_SHA256 unless PR_REVIEW_ALLOW_UNVERIFIED=true)"
+    silent: true
+    env:
+      PYTHON_BIN: '{{.PYTHON}}'
+      PR_REVIEW_REF: '{{.PR_REVIEW_REF}}'
+      PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_ALLOW_UNVERIFIED: '{{.PR_REVIEW_ALLOW_UNVERIFIED}}'
+      PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+    cmds:
+      - |
+        set -eu
+        "$PYTHON_BIN" -c '
+        import re, sys
+        ref, sha, allow = sys.argv[1], sys.argv[2], sys.argv[3]
+        if not ref or ".." in ref or not re.fullmatch(r"[A-Za-z0-9._/-]+", ref):
+            sys.exit(f"Invalid or missing PR_REVIEW_REF: {ref!r}")
+        if allow != "true":
+            if not (re.fullmatch(r"v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?", ref) or re.fullmatch(r"[0-9a-f]{40}", ref)):
+                sys.exit(f"PR_REVIEW_REF must be a semver tag (vX.Y.Z) or 40-char commit SHA unless PR_REVIEW_ALLOW_UNVERIFIED=true: {ref!r}")
+            if not re.fullmatch(r"[0-9a-f]{64}", sha):
+                sys.exit("PR_REVIEW_SHA256 (64-char hex digest) is required unless PR_REVIEW_ALLOW_UNVERIFIED=true.")
+        ' "$PR_REVIEW_REF" "$PR_REVIEW_SHA256" "$PR_REVIEW_ALLOW_UNVERIFIED"
+        mkdir -p "$PR_REVIEW_CACHE_DIR"
+        TMP_FILE=$(mktemp "$PR_REVIEW_CACHE_DIR/.pr_review.py.XXXXXX")
+        trap 'rm -f "$TMP_FILE"' EXIT
+        URL="https://raw.githubusercontent.com/borch-ai/.github/${PR_REVIEW_REF}/scripts/pr_review.py"
+        curl -fsSL "$URL" -o "$TMP_FILE"
+        if [ -n "$PR_REVIEW_SHA256" ]; then
+          ACTUAL=$("$PYTHON_BIN" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$TMP_FILE")
+          if [ "$ACTUAL" != "$PR_REVIEW_SHA256" ]; then
+            echo "SHA-256 mismatch for $URL: expected $PR_REVIEW_SHA256, got $ACTUAL" >&2
+            exit 1
+          fi
+        fi
+        chmod 0755 "$TMP_FILE"
+        mv "$TMP_FILE" "$PR_REVIEW_CACHE_DIR/pr_review.py"
+        trap - EXIT
+        echo "Installed $PR_REVIEW_CACHE_DIR/pr_review.py (ref: $PR_REVIEW_REF)."
+
+  pr-wait:
+    desc: "Block until Copilot reviewed HEAD + CI finished (optional: PR=<n> REPO=<owner/repo> TIMEOUT=<sec> MAX_ROUNDS=<n>)"
+    silent: true
+    env:
+      PYTHON_BIN: '{{.PYTHON}}'
+      PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
+      PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
+      BORCH_PR_MAX_ROUNDS: '{{.BORCH_PR_MAX_ROUNDS}}'
+      PR_NUM: '{{.PR | default ""}}'
+      PR_REPO: '{{.REPO | default ""}}'
+      WAIT_TIMEOUT: '{{.TIMEOUT | default ""}}'
+      WAIT_MAX_ROUNDS: '{{.MAX_ROUNDS | default ""}}'
+    cmds:
+      - |
+        set -eu
+        if [ -n "$PR_REVIEW_SCRIPT" ]; then
+          SCRIPT="$PR_REVIEW_SCRIPT"
+        elif [ -f "./scripts/pr_review.py" ]; then
+          SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
+        elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
+          SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
+        else
+          echo "pr_review.py not found (checked ./scripts/pr_review.py and $PR_REVIEW_CACHE_DIR/pr_review.py). Run 'task pr-install' or set PR_REVIEW_SCRIPT." >&2
+          exit 1
+        fi
+        if [ ! -f "$SCRIPT" ]; then
+          echo "PR_REVIEW_SCRIPT not found: $SCRIPT" >&2
+          exit 1
+        fi
+        if [ -n "$PR_REVIEW_SHA256" ]; then
+          ACTUAL=$("$PYTHON_BIN" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$SCRIPT")
+          if [ "$ACTUAL" != "$PR_REVIEW_SHA256" ]; then
+            echo "SHA-256 mismatch for $SCRIPT: expected $PR_REVIEW_SHA256, got $ACTUAL" >&2
+            exit 1
+          fi
+        fi
+        set -- "$PYTHON_BIN" "$SCRIPT" wait
+        if [ -n "$PR_REPO" ]; then set -- "$@" --repo "$PR_REPO"; fi
+        if [ -n "$PR_NUM" ]; then set -- "$@" --pr "$PR_NUM"; fi
+        if [ -n "$WAIT_TIMEOUT" ]; then set -- "$@" --timeout "$WAIT_TIMEOUT"; fi
+        if [ -n "$WAIT_MAX_ROUNDS" ]; then set -- "$@" --max-rounds "$WAIT_MAX_ROUNDS"; fi
+        "$@"
+
+  pr-threads:
+    desc: "List unresolved PR review threads as JSON (optional: PR=<n> REPO=<owner/repo>)"
+    silent: true
+    env:
+      PYTHON_BIN: '{{.PYTHON}}'
+      PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
+      PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
+      PR_NUM: '{{.PR | default ""}}'
+      PR_REPO: '{{.REPO | default ""}}'
+    cmds:
+      - |
+        set -eu
+        if [ -n "$PR_REVIEW_SCRIPT" ]; then
+          SCRIPT="$PR_REVIEW_SCRIPT"
+        elif [ -f "./scripts/pr_review.py" ]; then
+          SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
+        elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
+          SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
+        else
+          echo "pr_review.py not found (checked ./scripts/pr_review.py and $PR_REVIEW_CACHE_DIR/pr_review.py). Run 'task pr-install' or set PR_REVIEW_SCRIPT." >&2
+          exit 1
+        fi
+        if [ ! -f "$SCRIPT" ]; then
+          echo "PR_REVIEW_SCRIPT not found: $SCRIPT" >&2
+          exit 1
+        fi
+        if [ -n "$PR_REVIEW_SHA256" ]; then
+          ACTUAL=$("$PYTHON_BIN" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$SCRIPT")
+          if [ "$ACTUAL" != "$PR_REVIEW_SHA256" ]; then
+            echo "SHA-256 mismatch for $SCRIPT: expected $PR_REVIEW_SHA256, got $ACTUAL" >&2
+            exit 1
+          fi
+        fi
+        set -- "$PYTHON_BIN" "$SCRIPT" threads
+        if [ -n "$PR_REPO" ]; then set -- "$@" --repo "$PR_REPO"; fi
+        if [ -n "$PR_NUM" ]; then set -- "$@" --pr "$PR_NUM"; fi
+        "$@"
+
+  pr-resolve:
+    desc: "Reply to + resolve PR threads from JSON file (required: FILE=<path>, optional: PR=<n> REPO=<owner/repo>)"
+    silent: true
+    env:
+      PYTHON_BIN: '{{.PYTHON}}'
+      PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
+      PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
+      PR_NUM: '{{.PR | default ""}}'
+      PR_REPO: '{{.REPO | default ""}}'
+      FILE_PATH: '{{.FILE | default ""}}'
+    preconditions:
+      - sh: test -n "$FILE_PATH"
+        msg: "Usage: task pr-resolve FILE=threads.json [PR=<n>] [REPO=<owner/repo>]"
+    cmds:
+      - |
+        set -eu
+        if [ -n "$PR_REVIEW_SCRIPT" ]; then
+          SCRIPT="$PR_REVIEW_SCRIPT"
+        elif [ -f "./scripts/pr_review.py" ]; then
+          SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
+        elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
+          SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
+        else
+          echo "pr_review.py not found (checked ./scripts/pr_review.py and $PR_REVIEW_CACHE_DIR/pr_review.py). Run 'task pr-install' or set PR_REVIEW_SCRIPT." >&2
+          exit 1
+        fi
+        if [ ! -f "$SCRIPT" ]; then
+          echo "PR_REVIEW_SCRIPT not found: $SCRIPT" >&2
+          exit 1
+        fi
+        if [ -n "$PR_REVIEW_SHA256" ]; then
+          ACTUAL=$("$PYTHON_BIN" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$SCRIPT")
+          if [ "$ACTUAL" != "$PR_REVIEW_SHA256" ]; then
+            echo "SHA-256 mismatch for $SCRIPT: expected $PR_REVIEW_SHA256, got $ACTUAL" >&2
+            exit 1
+          fi
+        fi
+        set -- "$PYTHON_BIN" "$SCRIPT" resolve
+        if [ -n "$PR_REPO" ]; then set -- "$@" --repo "$PR_REPO"; fi
+        if [ -n "$PR_NUM" ]; then set -- "$@" --pr "$PR_NUM"; fi
+        set -- "$@" "$FILE_PATH"
+        "$@"
+
+  pr-ack:
+    desc: "Acknowledge body findings or threadless change requests (required: REVIEW=<id> REASON=<text>, optional: KIND=body_findings|changes_requested PR=<n> REPO=<owner/repo>)"
+    silent: true
+    env:
+      PYTHON_BIN: '{{.PYTHON}}'
+      PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
+      PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
+      PR_NUM: '{{.PR | default ""}}'
+      PR_REPO: '{{.REPO | default ""}}'
+      REVIEW_ID: '{{.REVIEW | default ""}}'
+      ACK_REASON: '{{.REASON | default ""}}'
+      ACK_KIND: '{{.KIND | default "body_findings"}}'
+    preconditions:
+      - sh: test -n "$REVIEW_ID" && test -n "$ACK_REASON"
+        msg: 'Usage: task pr-ack REVIEW=<id> REASON="<reason>" [KIND=body_findings|changes_requested] [PR=<n>] [REPO=<owner/repo>]'
+    cmds:
+      - |
+        set -eu
+        if [ -n "$PR_REVIEW_SCRIPT" ]; then
+          SCRIPT="$PR_REVIEW_SCRIPT"
+        elif [ -f "./scripts/pr_review.py" ]; then
+          SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
+        elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
+          SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
+        else
+          echo "pr_review.py not found (checked ./scripts/pr_review.py and $PR_REVIEW_CACHE_DIR/pr_review.py). Run 'task pr-install' or set PR_REVIEW_SCRIPT." >&2
+          exit 1
+        fi
+        if [ ! -f "$SCRIPT" ]; then
+          echo "PR_REVIEW_SCRIPT not found: $SCRIPT" >&2
+          exit 1
+        fi
+        if [ -n "$PR_REVIEW_SHA256" ]; then
+          ACTUAL=$("$PYTHON_BIN" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$SCRIPT")
+          if [ "$ACTUAL" != "$PR_REVIEW_SHA256" ]; then
+            echo "SHA-256 mismatch for $SCRIPT: expected $PR_REVIEW_SHA256, got $ACTUAL" >&2
+            exit 1
+          fi
+        fi
+        set -- "$PYTHON_BIN" "$SCRIPT" ack
+        if [ -n "$PR_REPO" ]; then set -- "$@" --repo "$PR_REPO"; fi
+        if [ -n "$PR_NUM" ]; then set -- "$@" --pr "$PR_NUM"; fi
+        set -- "$@" --review-id "$REVIEW_ID" --kind "$ACK_KIND" --reason "$ACK_REASON"
+        "$@"
+
+  pr-rerequest:
+    desc: "Request a fresh Copilot review on the current PR HEAD (optional: PR=<n> REPO=<owner/repo>)"
+    silent: true
+    env:
+      PYTHON_BIN: '{{.PYTHON}}'
+      PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
+      PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
+      BORCH_PR_MAX_ROUNDS: '{{.BORCH_PR_MAX_ROUNDS}}'
+      PR_NUM: '{{.PR | default ""}}'
+      PR_REPO: '{{.REPO | default ""}}'
+    cmds:
+      - |
+        set -eu
+        if [ -n "$PR_REVIEW_SCRIPT" ]; then
+          SCRIPT="$PR_REVIEW_SCRIPT"
+        elif [ -f "./scripts/pr_review.py" ]; then
+          SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
+        elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
+          SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
+        else
+          echo "pr_review.py not found (checked ./scripts/pr_review.py and $PR_REVIEW_CACHE_DIR/pr_review.py). Run 'task pr-install' or set PR_REVIEW_SCRIPT." >&2
+          exit 1
+        fi
+        if [ ! -f "$SCRIPT" ]; then
+          echo "PR_REVIEW_SCRIPT not found: $SCRIPT" >&2
+          exit 1
+        fi
+        if [ -n "$PR_REVIEW_SHA256" ]; then
+          ACTUAL=$("$PYTHON_BIN" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$SCRIPT")
+          if [ "$ACTUAL" != "$PR_REVIEW_SHA256" ]; then
+            echo "SHA-256 mismatch for $SCRIPT: expected $PR_REVIEW_SHA256, got $ACTUAL" >&2
+            exit 1
+          fi
+        fi
+        set -- "$PYTHON_BIN" "$SCRIPT" rerequest
+        if [ -n "$PR_REPO" ]; then set -- "$@" --repo "$PR_REPO"; fi
+        if [ -n "$PR_NUM" ]; then set -- "$@" --pr "$PR_NUM"; fi
+        "$@"
+
+  pr-loop-reset:
+    desc: "Clear the PR review-loop marker (disarms the Stop hook; optional: REPO=<owner/repo>)"
+    silent: true
+    env:
+      PYTHON_BIN: '{{.PYTHON}}'
+      PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT}}'
+      PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
+      USER_DIR: '{{.USER_WORKING_DIR}}'
+      PR_REPO: '{{.REPO | default ""}}'
+    cmds:
+      - |
+        set -eu
+        if [ -n "$PR_REVIEW_SCRIPT" ]; then
+          SCRIPT="$PR_REVIEW_SCRIPT"
+        elif [ -f "./scripts/pr_review.py" ]; then
+          SCRIPT="./scripts/pr_review.py"
+        elif [ -f "$USER_DIR/scripts/pr_review.py" ]; then
+          SCRIPT="$USER_DIR/scripts/pr_review.py"
+        elif [ -f "$PR_REVIEW_CACHE_DIR/pr_review.py" ]; then
+          SCRIPT="$PR_REVIEW_CACHE_DIR/pr_review.py"
+        else
+          echo "pr_review.py not found (checked ./scripts/pr_review.py and $PR_REVIEW_CACHE_DIR/pr_review.py). Run 'task pr-install' or set PR_REVIEW_SCRIPT." >&2
+          exit 1
+        fi
+        if [ ! -f "$SCRIPT" ]; then
+          echo "PR_REVIEW_SCRIPT not found: $SCRIPT" >&2
+          exit 1
+        fi
+        if [ -n "$PR_REVIEW_SHA256" ]; then
+          ACTUAL=$("$PYTHON_BIN" -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$SCRIPT")
+          if [ "$ACTUAL" != "$PR_REVIEW_SHA256" ]; then
+            echo "SHA-256 mismatch for $SCRIPT: expected $PR_REVIEW_SHA256, got $ACTUAL" >&2
+            exit 1
+          fi
+        fi
+        set -- "$PYTHON_BIN" "$SCRIPT" reset
+        if [ -n "$PR_REPO" ]; then set -- "$@" --repo "$PR_REPO"; fi
+        "$@"
