@@ -32,6 +32,7 @@ jobs:
   link-issue:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -43,6 +44,15 @@ jobs:
         with:
           path: ${{ inputs.repo-path }}
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve App Token Repositories
+        id: app-repos
+        env:
+          SIBLING_REPO: ${{ inputs.sibling-repo }}
+        run: |
+          SIBLING_NAME="${SIBLING_REPO##*/}"
+          echo "repositories=${SIBLING_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Generate GitHub App Token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -51,6 +61,8 @@ jobs:
           app-id: ${{ secrets.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.app-repos.outputs.repositories }}
+          permission-contents: read
 
       - name: Checkout Sibling (${{ inputs.sibling-repo }})
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,6 +70,7 @@ jobs:
           repository: ${{ inputs.sibling-repo }}
           path: ${{ inputs.sibling-path }}
           token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -66,9 +79,8 @@ jobs:
           cache: true
 
       - name: Build powerword
-        run: |
-          cd ${{ inputs.sibling-path }}
-          go build -o /tmp/powerword ./cmd/powerword
+        working-directory: ${{ inputs.sibling-path }}
+        run: go build -o /tmp/powerword ./cmd/powerword
 
       - name: Run Issue Linking Command
         working-directory: ${{ inputs.repo-path }}

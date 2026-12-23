@@ -21,6 +21,7 @@ jobs:
   markdown-lint:
     name: Lint Markdown
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -29,11 +30,27 @@ jobs:
 
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Download Central Lint Configuration
+      - name: Apply Central Lint Configuration
         run: |
           if [ ! -f ".markdownlint.json" ]; then
-            curl -sSLo .markdownlint.json "https://raw.githubusercontent.com/borch-ai/.github/main/.markdownlint.json"
+            cat <<'EOF' > .markdownlint.json
+          {
+            "default": true,
+            "MD013": false,
+            "MD022": false,
+            "MD024": {
+              "siblings_only": true
+            },
+            "MD032": false,
+            "MD033": false,
+            "MD034": false,
+            "MD041": false,
+            "MD060": false
+          }
+          EOF
           fi
 
       - name: Run markdownlint

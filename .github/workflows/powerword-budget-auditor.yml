@@ -31,6 +31,13 @@ on:
         description: "Pull request number to comment on"
         type: number
         required: true
+    secrets:
+      CI_APP_ID:
+        description: "GitHub App ID for checking out the private sibling repository"
+        required: false
+      CI_APP_PRIVATE_KEY:
+        description: "GitHub App private key for checking out the private sibling repository"
+        required: false
 
 permissions:
   pull-requests: write
@@ -41,6 +48,7 @@ jobs:
   audit-budget:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -51,16 +59,29 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ${{ inputs.repo-path }}
+          persist-credentials: false
 
       - name: Check telemetry file existence
         id: check_telemetry
+        env:
+          REPO_PATH: ${{ inputs.repo-path }}
+          TELEMETRY_FILE: ${{ inputs.telemetry-file }}
         run: |
-          if [ -f "${{ inputs.repo-path }}/${{ inputs.telemetry-file }}" ]; then
+          if [ -f "${REPO_PATH}/${TELEMETRY_FILE}" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "No telemetry file found at ${{ inputs.repo-path }}/${{ inputs.telemetry-file }}. Skipping budget audit."
+            echo "No telemetry file found at ${REPO_PATH}/${TELEMETRY_FILE}. Skipping budget audit."
           fi
+
+      - name: Resolve App Token Repositories
+        if: steps.check_telemetry.outputs.exists == 'true'
+        id: app-repos
+        env:
+          SIBLING_REPO: ${{ inputs.sibling-repo }}
+        run: |
+          SIBLING_NAME="${SIBLING_REPO##*/}"
+          echo "repositories=${SIBLING_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Generate GitHub App Token
         if: steps.check_telemetry.outputs.exists == 'true'
@@ -70,6 +91,8 @@ jobs:
           app-id: ${{ secrets.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.app-repos.outputs.repositories }}
+          permission-contents: read
 
       - name: Checkout Sibling (${{ inputs.sibling-repo }})
         if: steps.check_telemetry.outputs.exists == 'true'
@@ -78,6 +101,7 @@ jobs:
           repository: ${{ inputs.sibling-repo }}
           path: ${{ inputs.sibling-path }}
           token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
 
       - name: Set up Go
         if: steps.check_telemetry.outputs.exists == 'true'
@@ -89,17 +113,21 @@ jobs:
       - name: Build powerword
         # Compile the CLI tool
         if: steps.check_telemetry.outputs.exists == 'true'
-        run: |
-          cd ${{ inputs.sibling-path }}
-          go build -o /tmp/powerword ./cmd/powerword
+        working-directory: ${{ inputs.sibling-path }}
+        run: go build -o /tmp/powerword ./cmd/powerword
 
       - name: Run Budget Auditor
         if: steps.check_telemetry.outputs.exists == 'true'
+        env:
+          REPO_PATH: ${{ inputs.repo-path }}
+          TELEMETRY_FILE: ${{ inputs.telemetry-file }}
+          COST_LIMIT: ${{ inputs.cost-limit }}
+          STRICT_MODE: ${{ inputs.strict-mode }}
         run: |
           /tmp/powerword audit \
-            --file "${{ inputs.repo-path }}/${{ inputs.telemetry-file }}" \
-            --limit "${{ inputs.cost-limit }}" \
-            --strict="${{ inputs.strict-mode }}" \
+            --file "${REPO_PATH}/${TELEMETRY_FILE}" \
+            --limit "$COST_LIMIT" \
+            --strict="$STRICT_MODE" \
             --format="markdown" > audit_summary.md
           echo -e "\n<!-- powerword-budget-auditor-marker -->" >> audit_summary.md
 
@@ -107,14 +135,15 @@ jobs:
         if: steps.check_telemetry.outputs.exists == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr-number }}
         run: |
           # Retrieve existing budget auditor comment ID if it exists
-          COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${{ inputs.pr-number }}/comments" --paginate | jq '.[] | select(.body | contains("<!-- powerword-budget-auditor-marker -->")) | .id' | head -n 1)
+          COMMENT_ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate | jq '.[] | select(.body | contains("<!-- powerword-budget-auditor-marker -->")) | .id' | head -n 1)
 
           if [ -n "$COMMENT_ID" ]; then
             echo "Updating existing comment $COMMENT_ID..."
-            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -F body=@audit_summary.md
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/$COMMENT_ID" -F body=@audit_summary.md
           else
             echo "Creating new comment..."
-            gh pr comment "${{ inputs.pr-number }}" --body-file audit_summary.md
+            gh pr comment "$PR_NUMBER" --body-file audit_summary.md
           fi
