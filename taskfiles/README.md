@@ -163,12 +163,15 @@ Add `taskfiles/pr-review.yml` with `flatten: true` to expose all 7 PR review tas
 ```yaml
 includes:
   review:
-    taskfile: https://raw.githubusercontent.com/borch-ai/.github/<tag>/taskfiles/pr-review.yml
+    taskfile: https://raw.githubusercontent.com/borch-ai/.github/<commit-sha-or-tag>/taskfiles/pr-review.yml
+    checksum: '<sha256-of-taskfiles/pr-review.yml>'
     flatten: true
     vars:
-      PR_REVIEW_REF: '<tag>'
+      PR_REVIEW_REF: '<commit-sha-or-tag>'
       PR_REVIEW_SHA256: '<sha256-of-scripts/pr_review.py>'
 ```
+
+Pinning both the remote Taskfile (`checksum:` + immutable commit SHA or release tag) and `PR_REVIEW_SHA256` ensures both the Taskfile shell commands and the downloaded Python script are verified fail-closed before execution.
 
 Install the shared zero-dependency Python driver once per machine (or override `PR_REVIEW_SCRIPT` / keep a local `./scripts/pr_review.py`):
 
