@@ -499,6 +499,51 @@ class TestWaitRerequestAndResolve(unittest.TestCase):
             self.assertEqual(summary["round"], 2)
             self.assertTrue(summary["copilot_approved"])
 
+    def test_rerequest_after_timeout_without_review_still_increments_round(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            mfile = Path(tmp) / "m_timeout_rereq.json"
+            prr.write_marker(
+                mfile,
+                {
+                    "pr": 67,
+                    "head": HEAD,
+                    "round": 1,
+                    "max_rounds": 4,
+                    "status": "timeout",
+                    "consecutive_timeouts": 1,
+                    "state": "active",
+                    "acked_reviews": [],
+                },
+            )
+            with (
+                mock.patch.object(prr, "head_sha", return_value=HEAD),
+                mock.patch.object(prr, "fetch_reviews", return_value=[]),
+                mock.patch.object(prr, "run_gh", return_value="{}"),
+            ):
+                res = prr.rerequest_copilot_review(SLUG, 67, marker_file=mfile)
+
+            self.assertIsNone(res["wait_after_review_id"])
+            marker = prr.read_marker(mfile)
+            self.assertIsNotNone(marker)
+            self.assertTrue(marker["rerequest_pending_round"])  # type: ignore[index]
+
+            with (
+                mock.patch.object(prr, "head_sha", return_value=HEAD),
+                mock.patch.object(
+                    prr, "fetch_reviews", return_value=[make_review(rid=2601, state="APPROVED")]
+                ),
+                mock.patch.object(
+                    prr, "fetch_checks", return_value=[{"name": "CI", "bucket": "pass"}]
+                ),
+                mock.patch.object(prr, "fetch_unresolved_threads", return_value=[]),
+            ):
+                summary = prr.wait_for_review(
+                    67, slug=SLUG, marker_file=mfile, clock=lambda: 0.0, sleep=lambda _s: None
+                )
+            self.assertEqual(summary["status"], "clean")
+            self.assertEqual(summary["round"], 2)
+            self.assertTrue(summary["copilot_approved"])
+
     def test_rerequest_rejects_exhausted_or_terminal_marker_before_gh(self) -> None:
         self.assertEqual(
             prr.classify("reviewed", "passed", [], timed_out=False, round_num=5, max_rounds=4),

@@ -6,29 +6,36 @@ version: '3'
 vars:
   PYTHON: '{{.PYTHON | default "python3"}}'
   PR_REVIEW_SCRIPT: '{{.PR_REVIEW_SCRIPT | default ""}}'
-  PR_REVIEW_REF: '{{.PR_REVIEW_REF | default "main"}}'
+  PR_REVIEW_REF: '{{.PR_REVIEW_REF | default ""}}'
   PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256 | default ""}}'
+  PR_REVIEW_ALLOW_UNVERIFIED: '{{.PR_REVIEW_ALLOW_UNVERIFIED | default ""}}'
   PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR | default (printf "%s/.local/share/borch-ai" .HOME)}}'
   BORCH_PR_MAX_ROUNDS: '{{.BORCH_PR_MAX_ROUNDS | default "4"}}'
 
 tasks:
   pr-install:
-    desc: "Install or update shared pr_review.py into PR_REVIEW_CACHE_DIR (verifies PR_REVIEW_SHA256 if set)"
+    desc: "Install shared pr_review.py into PR_REVIEW_CACHE_DIR (requires PR_REVIEW_REF tag/SHA + PR_REVIEW_SHA256 unless PR_REVIEW_ALLOW_UNVERIFIED=true)"
     silent: true
     env:
       PYTHON_BIN: '{{.PYTHON}}'
       PR_REVIEW_REF: '{{.PR_REVIEW_REF}}'
       PR_REVIEW_SHA256: '{{.PR_REVIEW_SHA256}}'
+      PR_REVIEW_ALLOW_UNVERIFIED: '{{.PR_REVIEW_ALLOW_UNVERIFIED}}'
       PR_REVIEW_CACHE_DIR: '{{.PR_REVIEW_CACHE_DIR}}'
     cmds:
       - |
         set -eu
-        case "$PR_REVIEW_REF" in
-          ""|*..*|*[^A-Za-z0-9._/-]*)
-            echo "Invalid PR_REVIEW_REF: $PR_REVIEW_REF" >&2
-            exit 1
-            ;;
-        esac
+        "$PYTHON_BIN" -c '
+        import re, sys
+        ref, sha, allow = sys.argv[1], sys.argv[2], sys.argv[3]
+        if not ref or ".." in ref or not re.fullmatch(r"[A-Za-z0-9._/-]+", ref):
+            sys.exit(f"Invalid or missing PR_REVIEW_REF: {ref!r}")
+        if allow != "true":
+            if not (re.fullmatch(r"v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?", ref) or re.fullmatch(r"[0-9a-f]{40}", ref)):
+                sys.exit(f"PR_REVIEW_REF must be a semver tag (vX.Y.Z) or 40-char commit SHA unless PR_REVIEW_ALLOW_UNVERIFIED=true: {ref!r}")
+            if not re.fullmatch(r"[0-9a-f]{64}", sha):
+                sys.exit("PR_REVIEW_SHA256 (64-char hex digest) is required unless PR_REVIEW_ALLOW_UNVERIFIED=true.")
+        ' "$PR_REVIEW_REF" "$PR_REVIEW_SHA256" "$PR_REVIEW_ALLOW_UNVERIFIED"
         mkdir -p "$PR_REVIEW_CACHE_DIR"
         TMP_FILE=$(mktemp "$PR_REVIEW_CACHE_DIR/.pr_review.py.XXXXXX")
         trap 'rm -f "$TMP_FILE"' EXIT

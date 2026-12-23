@@ -845,7 +845,6 @@ def rerequest_copilot_review(
         cwd=cwd,
     )
 
-    head_changed = same_pr and existing is not None and existing.get("head") != head
     write_marker(
         marker_file,
         {
@@ -856,7 +855,7 @@ def rerequest_copilot_review(
             "decision_review_id": (existing or {}).get("decision_review_id") if same_pr else None,
             "wait_after_review_id": after_review_id,
             "wait_after_head": head if after_review_id is not None else None,
-            "rerequest_pending_round": same_pr and (after_review_id is not None or head_changed),
+            "rerequest_pending_round": same_pr and prev_round > 0,
             "round": prev_round,
             "max_rounds": effective_max,
             "status": "rerequested",

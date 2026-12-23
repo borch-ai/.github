@@ -167,8 +167,7 @@ includes:
     flatten: true
     vars:
       PR_REVIEW_REF: '<tag>'
-      # Optional SHA-256 verification (recommended when pinning a release tag):
-      # PR_REVIEW_SHA256: '<sha256-of-scripts/pr_review.py>'
+      PR_REVIEW_SHA256: '<sha256-of-scripts/pr_review.py>'
 ```
 
 Install the shared zero-dependency Python driver once per machine (or override `PR_REVIEW_SCRIPT` / keep a local `./scripts/pr_review.py`):
@@ -177,6 +176,8 @@ Install the shared zero-dependency Python driver once per machine (or override `
 task pr-install
 ```
 
+By default `pr-install` fails closed unless `PR_REVIEW_REF` is an immutable semver tag (`vX.Y.Z`) or 40-char commit SHA **and** `PR_REVIEW_SHA256` is a 64-char hex digest. Pass `PR_REVIEW_ALLOW_UNVERIFIED=true` only for explicit local/dev opt-in.
+
 ### PR Review Loop Variables
 
 | Variable | Default | Purpose |
@@ -184,6 +185,7 @@ task pr-install
 | `PYTHON` | `python3` | Python 3.9+ interpreter used to invoke `pr_review.py` (stdlib only). |
 | `PR_REVIEW_SCRIPT` | `""` | Explicit path to `pr_review.py` (takes precedence over `./scripts/pr_review.py` and `PR_REVIEW_CACHE_DIR`). |
 | `PR_REVIEW_CACHE_DIR` | `~/.local/share/borch-ai` | Directory where `task pr-install` stores the shared `pr_review.py` copy. |
-| `PR_REVIEW_REF` | `main` | Git ref/tag of `borch-ai/.github` fetched by `task pr-install`. |
-| `PR_REVIEW_SHA256` | `""` | Optional expected SHA-256 hex digest verified during `task pr-install` and before every `pr-*` invocation. |
+| `PR_REVIEW_REF` | `""` | Required immutable semver tag (`vX.Y.Z`) or 40-char commit SHA of `borch-ai/.github` fetched by `task pr-install`. |
+| `PR_REVIEW_SHA256` | `""` | Required 64-char SHA-256 hex digest verified during `task pr-install` (and verified before every `pr-*` invocation when set). |
+| `PR_REVIEW_ALLOW_UNVERIFIED` | `""` | Set to `true` to explicitly opt out of immutable-ref and SHA-256 enforcement during `task pr-install`. |
 | `BORCH_PR_MAX_ROUNDS` | `4` | Default maximum Copilot review rounds enforced by `pr-wait` and `pr-rerequest`. |

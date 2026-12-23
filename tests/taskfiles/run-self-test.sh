@@ -187,6 +187,20 @@ EOF
     exit 1
   fi
 
+  # Verify pr-install fails closed without immutable ref and SHA-256
+  if task pr-install >/dev/null 2>&1; then
+    echo "ERROR: Expected pr-install to fail when PR_REVIEW_REF is unset" >&2
+    exit 1
+  fi
+  if task pr-install PR_REVIEW_REF=main PR_REVIEW_SHA256="0000000000000000000000000000000000000000000000000000000000000000" >/dev/null 2>&1; then
+    echo "ERROR: Expected pr-install to reject mutable branch ref without PR_REVIEW_ALLOW_UNVERIFIED=true" >&2
+    exit 1
+  fi
+  if task pr-install PR_REVIEW_REF=v0.6.0 >/dev/null 2>&1; then
+    echo "ERROR: Expected pr-install to reject missing PR_REVIEW_SHA256 without PR_REVIEW_ALLOW_UNVERIFIED=true" >&2
+    exit 1
+  fi
+
   cd "$REPO_ROOT"
   rm -rf "$TMP_PR_DIR"
   trap - EXIT
