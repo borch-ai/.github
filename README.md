@@ -55,3 +55,7 @@ jobs:
 
 - **Automated Tagging:** When updates are merged into the `main` branch of this repository, an automated post-merge `release.yml` job triggers, calculates the next semantic version tag from conventional commits, and creates a Git release.
 - **Auto-Advancing Pins:** Downstream repositories use Dependabot (configured with `github-actions` ecosystems) to automatically detect these new tags, resolve them to the new commit SHA, and open PRs to advance the pins.
+
+### Retired Workflows
+
+- **`link-task-issue.yml`** *(retired in `borch-ai/.github#70`)*: Previously checked out and built `powerword` on PR edits to auto-append `Closes #N` from Markdown plan files. Now that GitHub Issues + Org Project `#4` are the single source of truth, PR authors link issues explicitly using `Closes #XX` in the `## Related Issues` section (validated by `pr-description.yml`). Frozen repositories pinned to older commit SHAs remain unaffected until upgraded.
