@@ -8,4 +8,4 @@
 <!-- Outline how you verified these changes (unit tests run, manual steps performed, integration tests run, etc.) -->
 
 ## Related Issues
-<!-- Note: If you modified a plan file under the plans/ directory, CI will automatically append the closing references below. Otherwise, link them manually using "Closes #XX" -->
+<!-- Link related or closing issues explicitly using "Closes #XX" or "Relates to #XX" -->
