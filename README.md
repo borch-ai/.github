@@ -58,4 +58,4 @@ jobs:
 
 ### Retired Workflows
 
-- **`link-task-issue.yml`** *(retired in `borch-ai/.github#70`)*: Previously checked out and built `powerword` on PR edits to auto-append `Closes #N` from Markdown plan files. Now that GitHub Issues + Org Project `#4` are the single source of truth, PR authors link issues explicitly using `Closes #XX` in the `## Related Issues` section (validated by `pr-description.yml`). Frozen repositories pinned to older commit SHAs remain unaffected until upgraded.
+- **`link-task-issue.yml`** *(retired in `borch-ai/.github#70`)*: Previously checked out and built `powerword` on PR edits to auto-append `Closes #N` from Markdown plan files. Now that GitHub Issues + Org Project `#4` are the single source of truth, PR authors link issues explicitly using `Closes #XX` under the `## Related Issues` heading (whose presence is checked by `pr-description.yml`). Frozen repositories pinned to older commit SHAs remain unaffected until upgraded.
