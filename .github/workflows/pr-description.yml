@@ -85,11 +85,16 @@ jobs:
         if: inputs.require_issue_link
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+          REQUIRE_ISSUE_LINK: ${{ inputs.require_issue_link }}
         run: |
           python3 - <<'PY'
           import os
           import re
           import sys
+
+          if os.environ.get("REQUIRE_ISSUE_LINK", "true").strip().lower() == "false":
+              print("Issue-link check disabled (require_issue_link=false).")
+              sys.exit(0)
 
           body = os.environ.get("PR_BODY", "")
           # Strip HTML comments first so template guidance cannot spoof an issue link.
@@ -115,7 +120,8 @@ jobs:
                   non_code_lines.append(line)
 
           cleaned = "\n".join(non_code_lines)
-          cleaned_no_inline_code = re.sub(r"`[^`\n]+`", "", cleaned)
+          # Strip inline code spans (including multiline backtick spans).
+          cleaned_no_code = re.sub(r"(`+)(?:(?!\1).)*?\1", "", cleaned, flags=re.DOTALL)
 
           issue_ref_re = re.compile(
               r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|relates?\s+to|related\s+to|refs?|part\s+of|tracks)\s*:?\s*"
@@ -125,20 +131,22 @@ jobs:
               r"|\[[^\]]+\]\(https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+/issues/[1-9][0-9]*\)"
               r")"
           )
-          no_issue_re = re.compile(r"(?im)^\s*(?:[-*]\s*)?no-issue\s*:\s*\S.{4,}")
+          no_issue_re = re.compile(r"(?im)^\s*(?:[-*]\s*)?no-issue\s*:\s*(.*)$")
 
-          if issue_ref_re.search(cleaned_no_inline_code):
+          if issue_ref_re.search(cleaned_no_code):
               print("PR description contains a valid GitHub issue reference.")
               sys.exit(0)
 
-          if no_issue_re.search(cleaned):
-              print("PR description uses an explicit No-Issue escape hatch.")
-              sys.exit(0)
+          for match in no_issue_re.finditer(cleaned_no_code):
+              justification = re.sub(r"\s+", "", match.group(1))
+              if len(justification) >= 5:
+                  print("PR description uses an explicit No-Issue escape hatch.")
+                  sys.exit(0)
 
           print(
               "::error::PR description must reference a GitHub issue "
               "(e.g. 'Closes #123', 'Relates to owner/repo#123', or a GitHub issue URL) "
-              "or include 'No-Issue: <reason>' (at least 5 characters) for trivial changes."
+              "or include 'No-Issue: <reason>' (at least 5 non-whitespace characters) for trivial changes."
           )
           sys.exit(1)
           PY

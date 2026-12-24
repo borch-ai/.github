@@ -33,10 +33,15 @@ class TestPrDescriptionIssueLinkCheck(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.script = extract_issue_link_script()
 
-    def run_check(self, pr_body: str) -> subprocess.CompletedProcess:
+    def run_check(
+        self, pr_body: str, require_issue_link: str = "true"
+    ) -> subprocess.CompletedProcess:
         return subprocess.run(
             [sys.executable, "-c", self.script],
-            env={"PR_BODY": pr_body},
+            env={
+                "PR_BODY": pr_body,
+                "REQUIRE_ISSUE_LINK": require_issue_link,
+            },
             capture_output=True,
             text=True,
             check=False,
@@ -48,6 +53,15 @@ class TestPrDescriptionIssueLinkCheck(unittest.TestCase):
             content,
             r"require_issue_link:\n(?:\s+\w+:.*\n)*?\s+type:\s*boolean\n\s+default:\s*true\b",
         )
+        self.assertRegex(
+            content,
+            r"- name:\s*Check PR Body for Linked Issue\n\s+if:\s*inputs\.require_issue_link\b",
+        )
+
+    def test_require_issue_link_false_skips_validation(self) -> None:
+        result = self.run_check("## Overview\nNo issue link here.\n", require_issue_link="false")
+        self.assertEqual(result.returncode, 0, msg=result.stdout + result.stderr)
+        self.assertIn("disabled", result.stdout)
 
     def test_valid_issue_references_pass(self) -> None:
         valid_bodies = [
@@ -70,6 +84,7 @@ class TestPrDescriptionIssueLinkCheck(unittest.TestCase):
             "## Related Issues\n\nNo-Issue: fix typo in README\n",
             "## Related Issues\n\n- no-issue: bump comment wording\n",
             "## Related Issues\n\n* No-Issue: hotfix link\n",
+            "## Related Issues\n\nNo-Issue: fix typo in `README.md`\n",
         ]
         for body in valid_bodies:
             with self.subTest(body=body):
@@ -85,10 +100,15 @@ class TestPrDescriptionIssueLinkCheck(unittest.TestCase):
             "## Overview\n```markdown\nCloses #99\n```\n",
             "## Overview\n~~~\nFixes #42\n~~~\n",
             "## Overview\nExample syntax like `Closes #123` in inline code should not pass.\n",
+            "## Overview\nMultiline inline code `\nCloses #123\n` should not pass.\n",
+            "## Overview\nDouble backtick ``\nFixes #456\n`` should not pass.\n",
             "## Related Issues\nCloses #XX\n",
             "## Related Issues\nCloses #0\n",
             "## Related Issues\nNo-Issue:\n",
             "## Related Issues\nNo-Issue: tmp\n",
+            "## Related Issues\nNo-Issue: a    \n",
+            "## Related Issues\nNo-Issue: a b c\n",
+            "## Related Issues\nNo-Issue: `tmp reason`\n",
         ]
         for body in invalid_bodies:
             with self.subTest(body=body):
