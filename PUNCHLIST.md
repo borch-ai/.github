@@ -1,6 +1,6 @@
 # Borch-AI Operating Policy & Guardrails
 
-This file holds durable **borch-ai** strategy, repository tiers, and operating guardrails. **GitHub Issues are the single source of truth for the live task queue, epics, and backlog** so multi-agent work never contends on a single Markdown checklist.
+This file holds durable **borch-ai** engineering strategy, repository tiers, and operating guardrails. See [`COMPANY.md`](./COMPANY.md) for the governing **Borch, LLC** company charter (mission, Three-Rung Financial Ladder, Q1–Q3 2027 horizon gates, and anti-axe-sharpening rules) and [`docs/governance/board-protocol.md`](./docs/governance/board-protocol.md) for the Monthly Board of Directors review cadence. **GitHub Issues are the single source of truth for the live task queue, epics, and backlog** so multi-agent work never contends on a single Markdown checklist.
 
 Per `kiln/STRATEGY.md`, **Era 1** has one objective: prove the automated publishing loop (`Kiln -> Pithos -> KDP`) by shipping 3 books end-to-end and calibrating the Anxiety Index.
 
@@ -15,7 +15,7 @@ Per `kiln/STRATEGY.md`, **Era 1** has one objective: prove the automated publish
 - **Stage Gate Policy:** Stage 2 is unlocked while Book #1 is in proof; Stage 3 (Era 2+) remains frozen until Book #1 is live on KDP with 30–60 days of real BSR/sales telemetry and Stage 2 priorities are clear (keeping strict `WIP = 1`).
 - **Just-in-Time Planning:** Keep per-repo `ROADMAP.md` as a phase overview; do not author detailed `plans/*.md` specs more than 1 task ahead.
 - **Copilot Code Review Policy:** All repos default to **`Lite`** review effort (org ceiling `Balanced`; `powerword` capped at `Lite`) with org-wide Copilot PR approvals enabled, drafts excluded, per-repo `.github/copilot-instructions.md` + path-scoped `.github/instructions/*.instructions.md` focus rules, and a **maximum 4 review rounds per PR** (targeting formal Copilot approval). Fix real bugs and security defects, reply to and resolve all review threads, log diminishing-returns nits as follow-up GitHub Issues, and ship.
-- **Weekly 15-Minute Friday Hygiene Sweep:** Merge grouped weekly Dependabot PRs, verify open PRs org-wide are 0–2, triage open GitHub Issues, and confirm all local clones are on clean `main`.
+- **Weekly 15-Minute Friday Hygiene Sweep:** Merge grouped weekly Dependabot PRs, verify open PRs org-wide are 0–2, triage open GitHub Issues, confirm all local clones are on clean `main`, and log one external-world touchpoint (per [`docs/governance/board-protocol.md`](./docs/governance/board-protocol.md)).
 
 ---
 
@@ -35,6 +35,7 @@ Track issue status and relationships with native GitHub sidebar metadata (`Type`
   - [`borch-ai/kiln#73`](https://github.com/borch-ai/kiln/issues/73) — Stage `1.5`: Book #1 physical proof, KDP go-live, and initial BSR telemetry closeout
   - [`borch-ai/kiln#74`](https://github.com/borch-ai/kiln/issues/74) — Paid Validation Waves 1–3 (`u/sinopepress` Reddit Ads vs. Meta Ads bakeoff and post-launch Amazon Ads)
 - **Stage 2 Epics & Hardening:**
+  - [`borch-ai/.github#85`](https://github.com/borch-ai/.github/issues/85) — Epic: Board of Directors automation & monthly company scorecard (`#86` signal collector, `#87` monthly Draft PR workflow)
   - [`borch-ai/.github#59`](https://github.com/borch-ai/.github/issues/59) — Epic: Standardize `Lite` Copilot review, 4-round approval loop, and path-scoped instructions across `borch-ai`
   - [`borch-ai/.github#61`](https://github.com/borch-ai/.github/issues/61) — Epic: Stage `2.3` Taskfile rollout across `borch-ai`
   - [`borch-ai/powerword#228`](https://github.com/borch-ai/powerword/issues/228) & [`borch-ai/kiln#75`](https://github.com/borch-ai/kiln/issues/75) — Stage `2.1`: `pw-mcp-trends` `api_key` redaction and `kiln scout` signal quality, longitudinal snapshots, and Book Retro loop

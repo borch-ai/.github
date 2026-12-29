@@ -13,8 +13,13 @@ This repository acts as the **Central Nexus & Configuration Registry** for the `
 ```text
 ├── assets/
 │   └── logo.png              # Org Nexus logo
+├── COMPANY.md                # Borch, LLC company charter, financial rungs & 2027 gates
+├── PUNCHLIST.md              # Engineering guardrails, repo tiers & issue entry points
 ├── docs/
-│   └── build-contract.md     # Org-wide build task contract (v1)
+│   ├── README.md             # Canonical org documentation index
+│   ├── build-contract.md     # Org-wide build task contract (v1)
+│   ├── governance/           # Board of Directors protocol & monthly cash/experiment ledger
+│   └── audits/               # Dated Board Meeting packets & baseline audits
 ├── CONTRIBUTING.md           # Organization-wide contribution guidelines
 ├── CODEOWNERS                # Shared repository ownership assignments
 └── .github/
