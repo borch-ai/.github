@@ -26,7 +26,7 @@ Borch-AI deliberately combines **creative ventures** and **tooling discovery**, 
 2. **Tools & Systems (Earned Through Real Friction):** Every internal factory or workflow exists to solve bottlenecks discovered while shipping real products to real strangers. Tools graduate into standalone or external products only when real external demand—not engineering fascination—pulls them forward.
 3. **Signal-Driven Public Posture:** Whether audiences pull more toward our imprints/stories, our tools, or founder-led front-of-house teaching is an empirical question. We follow external signal and stay willing to evolve as that signal shifts.
 
-> **Reconciliation Note:** Earlier vertical strategy docs (such as `kiln/STRATEGY.md`'s Era 1 framing of "exploiting anxiety at scale") remain valid as tactical market-discovery mechanics for Era 1 KDP validation, while this Charter supersedes them as the governing company-level mission and ethical north star.
+> **Working From the Edges Inward:** Both halves of our strategy reinforce each other. The center of the curve rarely wakes up looking for a new way to operate—the people ready to listen live at the edges, carrying real anxiety about where the world is heading or holding unorthodox views outside consensus. Market-discovery mechanics like `kiln/STRATEGY.md`'s **Anxiety Index** exist to find where people are already awake and searching; our stories and tools exist to meet them there and turn that unease into agency, craft, and strength—shifting the center of the curve from the edges inward.
 
 ---
 
