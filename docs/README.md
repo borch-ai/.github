@@ -20,9 +20,7 @@ Living map of company governance documents, architecture/build contracts, point-
 
 ## Audits & Board Meetings
 
-| Date | Document | Scope | Key Outcome |
-| :--- | :--- | :--- | :--- |
-| 2026-12-28 | [`2026-12-28-board-meeting-0-baseline.md`](./audits/2026-12-28-board-meeting-0-baseline.md) | All 12 `borch-ai` repos, Project #4, open PRs | Baseline established: **80.3% Axe** (RED), 12 open PRs (RED), $0 revenue; January directives lock Wave 1 Ads (`kiln#74`) + Book #1 KDP go-live (`kiln#73`) |
+First formal Board audit (**Board Meeting #1 / Q1 2027 Gate Review**) will be filed in `docs/audits/` on **2027-03-28** after three months of steady-state Q1 execution.
 
 ## Decision Records (ADRs)
 

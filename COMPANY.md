@@ -48,12 +48,12 @@ We hold both **financial discipline (the floor)** and **world-scale ambition (th
 
 Borch-AI gives itself **three quarters (Q1–Q3 2027)** to explore, ship real proof points, and collect external market signal before tightening capital and effort onto cost recoupment.
 
-### Q1 2027 (Jan–Mar) — Prove & Instrument
+### Q1 2027 (Jan–Mar) — Smooth Execution & Quiet Calibration
 
 - Ship Book #1 (_If You Give a Human a Phone at Midnight_) live on KDP with verified ASIN and initial BSR/sales telemetry (`borch-ai/kiln#73`).
 - Execute Paid Validation Waves 1–2 (`borch-ai/kiln#74`, $150 total across Reddit Ads vs. Meta Ads) and capture clean Lighthouse attribution signal on real strangers.
-- Establish baseline cash tracking in [`docs/governance/ledger.md`](./docs/governance/ledger.md) and run Monthly Board Meetings #1–#3.
-- **Guardrail:** No speculative internal tooling or new repositories unless directly unblocking a live external launch or measurement.
+- Establish quiet monthly cash/burn tracking in [`docs/governance/ledger.md`](./docs/governance/ledger.md) and collect three full months of steady-state operating data before formal Board scoring begins at **Inaugural Board Meeting #1 (2027-03-28)**.
+- **Guardrail:** Keep execution smooth and sustainable; avoid speculative internal tooling or new repositories unless directly unblocking a live external launch or measurement.
 
 ### Q2 2027 (Apr–Jun) — Shots on Goal (Stories + Outward Signal)
 
@@ -85,7 +85,8 @@ As a technologist operating a fleet of AI agents, the single highest risk to Bor
 Objective self-evaluation is hard for a solo founder. Borch-AI operates a lightweight **Supervisory Board Protocol** documented in [`docs/governance/board-protocol.md`](./docs/governance/board-protocol.md):
 
 - **Weekly Friday Hygiene + External Contact Pulse (15 min):** Merge weekly Dependabot PRs, check `≤ 2` open PRs, and answer one question: _What touched the outside world this week?_
-- **Monthly Board Meeting (45 min, 1st Sunday of every month):** Review the automated Board Packet (cash burn vs. revenue, Axe-vs-Wood ratio, days since external contact, experiment scorecard) and read **The Three Hard Truths** from the CFO, Skeptical Operator, and Market Voice lenses.
-- **Quarterly Gate Reviews (60 min, end of Q1, Q2, Q3 2027):** Formal portfolio reallocation and horizon-gate decisions.
+- **Inaugural Board Meeting #1 & Q1 2027 Gate Review (60 min, Sun, Mar 28, 2027):** First formal Board review after 3 full months of steady-state Q1 execution.
+- **Monthly Board Meeting (45 min, 1st Sunday of every month starting May 2027):** Review the automated Board Packet (cash burn vs. revenue, Axe-vs-Wood ratio, days since external contact, experiment scorecard) and read **The Three Hard Truths** from the CFO, Skeptical Operator, and Market Voice lenses.
+- **Q2 & Q3 2027 Gate Reviews (60 min, Sun, Jun 27 & Sun, Sep 26, 2027):** Formal portfolio reallocation and horizon-gate decisions.
 
 See [`docs/README.md`](./docs/README.md) for the live index of governance specs, ledgers, and dated Board Meeting audits.

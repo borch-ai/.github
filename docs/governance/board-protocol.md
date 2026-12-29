@@ -78,9 +78,9 @@ All recurring ceremonies are scheduled on `human@borch.ai` (`America/Denver`, so
 
 | Ceremony | Cadence | Schedule (MT) | Duration | Purpose & Output |
 | :--- | :--- | :--- | :--- | :--- |
-| **Weekly Friday Hygiene + External Pulse** | Weekly (Fridays) | 4:30 PM – 4:45 PM MT | 15 min | Merge weekly Dependabot PRs, check open PRs ≤ 2, confirm clean `main`, and log one external-world touchpoint. |
-| **Monthly Board Meeting** | Monthly (1st Sunday) | 9:00 AM – 9:45 AM MT | 45 min | Update `docs/governance/ledger.md`, review automated Board Packet + Three Hard Truths, lock top 3 priorities for the month, and merge audit PR. |
-| **Q1 2027 Gate Review** | One-off milestone | Sun, Mar 28, 2027 (10:00 AM – 11:00 AM MT) | 60 min | Verify Book #1 live + Wave 1–2 ad telemetry; set Q2 "Shots on Goal" bets (Modern Grimm's + 1–2 outward experiments). |
+| **Weekly Friday Hygiene + External Pulse** | Weekly (Fridays, starts Jan 8, 2027) | 4:30 PM – 4:45 PM MT | 15 min | Merge weekly Dependabot PRs, check open PRs ≤ 2, confirm clean `main`, and log one external-world touchpoint. |
+| **Board Meeting #1 & Q1 2027 Gate Review** | Inaugural milestone (after 3 months of Q1 data) | Sun, Mar 28, 2027 (10:00 AM – 11:00 AM MT) | 60 min | First formal Board review after 3 months of steady-state Q1 execution; verify Book #1 live + Wave 1–2 ad telemetry; set Q2 "Shots on Goal" bets. |
+| **Monthly Board Meeting** | Monthly (1st Sunday, starts May 2, 2027) | 9:00 AM – 9:45 AM MT | 45 min | Update `docs/governance/ledger.md`, review automated Board Packet + Three Hard Truths, lock top 3 priorities for the month, and merge audit PR. |
 | **Q2 2027 Gate Review** | One-off milestone | Sun, Jun 27, 2027 (10:00 AM – 11:00 AM MT) | 60 min | Compare external pull across stories, tools, and public presence; prepare Q3 tightening options. |
 | **Q3 2027 Tightening Gate** | One-off milestone | Sun, Sep 26, 2027 (10:00 AM – 11:00 AM MT) | 60 min | Formal portfolio cut: kill/freeze zero-signal bets, concentrate on 1–2 winners to clear **Rung 1 ($300/mo)** and map Rungs 2–3. |
 
@@ -88,6 +88,6 @@ All recurring ceremonies are scheduled on `human@borch.ai` (`America/Denver`, so
 
 ## 5. Automation Roadmap (Keep Governance Lean)
 
-1. **v0.1 (Now — Dec 2026):** Manual charter (`COMPANY.md`), protocol (`board-protocol.md`), Markdown ledger (`ledger.md`), and Board Meeting #0 baseline audit (`2026-12-28`).
-2. **v0.2 (`borch-ai/.github#86`):** Zero-dependency `scripts/board_packet.py` collecting 30-day Axe-vs-Wood stats, open PRs, Project #4 counts, Lighthouse stats, and ledger summary.
-3. **v0.3 (`borch-ai/.github#87`):** Scheduled monthly GitHub Action (`.github/workflows/monthly-board-packet.yml`) running on the 1st of each month to open a Draft PR containing the raw monthly packet ahead of the 1st-Sunday Board Meeting.
+1. **v0.1 (Now — Dec 2026):** Charter (`COMPANY.md`), protocol (`board-protocol.md`), Markdown ledger (`ledger.md`), and quiet Q1 2027 data collection (no premature Board Meeting #0 grading over a holiday build sprint).
+2. **v0.2 (`borch-ai/.github#86`):** Zero-dependency `scripts/board_packet.py` collecting 30-day/90-day Axe-vs-Wood stats, open PRs, Project #4 counts, Lighthouse stats, and ledger summary in time for **Board Meeting #1 (2027-03-28)**.
+3. **v0.3 (`borch-ai/.github#87`):** Scheduled monthly GitHub Action (`.github/workflows/monthly-board-packet.yml`) running on the 1st of each month (starting May 2027) to open a Draft PR containing the raw monthly packet ahead of the 1st-Sunday Board Meeting.

@@ -19,14 +19,13 @@
 
 ## 2. Monthly Cash Scorecard
 
-> Update on the 1st Sunday of every month during the Monthly Board Meeting. Baseline burn (~$300/mo) is estimated from founder intake on 2026-12-28 and should be reconciled against actual January 2027 receipts at Board Meeting #1.
+> Q1 2027 (Jan–Mar) is a 3-month quiet calibration window to log actual monthly cash burn, revenue, and launch signals under smooth, steady-state execution—without premature Board scoring on a holiday build sprint. Baseline burn (~$300/mo) is estimated from founder intake on 2026-12-28 and will be reviewed alongside 3 full months of real data at **Inaugural Board Meeting #1 (2027-03-28)**.
 
 | Month | Hard Burn (USD) | Gross Revenue (USD) | Net Cash Flow (USD) | Cumulative Deficit (2027 YTD) | Rung 1 Coverage ($300/mo) | Substantive Axe % | Days Since External Contact | Notes |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **2026-12 (Baseline)** | ~$300 | $0 | -$300 | Baseline | 0% | 80.3% (RED) | 5 days (`sinopepress.com/radon/` update Dec 23; 0 real signups) | Board Meeting #0 baseline; Book #1 proof ordered Dec 20, Wave 1 Ads ready |
-| **2027-01** | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Reconcile exact burn categories + Wave 1 Reddit Ads spend ($75) |
-| **2027-02** | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Wave 2 Meta Ads ($75) + Book #1 KDP launch telemetry |
-| **2027-03 (Q1 Gate)** | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Q1 Gate Review (2027-03-28) |
+| **2027-01** | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Reconcile exact ~$300/mo burn categories; Book #1 KDP launch + Wave 1 Reddit Ads ($75) |
+| **2027-02** | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Smooth Q1 execution; Wave 2 Meta Ads ($75) + initial KDP telemetry |
+| **2027-03 (Board Meeting #1 / Q1 Gate)** | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | First formal 90-day Board review (2027-03-28) |
 
 ### Estimated Monthly Burn Breakdown (Baseline — Reconcile Jan 2027)
 
@@ -36,7 +35,7 @@
 | Cloud, Domains & Analytics Infra | _TBD_ | GCP e2-micro (`lighthouse`), domains (`borch.ai`, `sinopepress.com`), DNS/hosting |
 | Validation & Marketing Spend | _TBD_ | Reddit Ads, Meta Ads, Amazon Ads, KDP physical proofs |
 | Entity & SaaS Overhead | _TBD_ | LLC filings, email/Workspace, misc SaaS |
-| **Total Baseline Estimate** | **~$300** | _Replace category TBDs with real January totals on 2027-02-07_ |
+| **Total Baseline Estimate** | **~$300** | _Reconcile against Q1 2027 receipts ahead of Board Meeting #1 (2027-03-28)_ |
 
 ---
 

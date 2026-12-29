@@ -18,8 +18,7 @@ This repository acts as the **Central Nexus & Configuration Registry** for the `
 ├── docs/
 │   ├── README.md             # Canonical org documentation index
 │   ├── build-contract.md     # Org-wide build task contract (v1)
-│   ├── governance/           # Board of Directors protocol & monthly cash/experiment ledger
-│   └── audits/               # Dated Board Meeting packets & baseline audits
+│   └── governance/           # Board of Directors protocol & monthly cash/experiment ledger
 ├── CONTRIBUTING.md           # Organization-wide contribution guidelines
 ├── CODEOWNERS                # Shared repository ownership assignments
 └── .github/
