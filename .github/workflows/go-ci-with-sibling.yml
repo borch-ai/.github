@@ -276,7 +276,7 @@ jobs:
       - name: Setup Build Runner
         if: steps.changes.outputs.code != 'false' && env.CI_APP_ID != ''
         id: detect
-        uses: borch-ai/.github/.github/actions/setup-build-runner@ee29b031264bd0c45282c2aa5e427a3cd6f5aceb # v0.6.0
+        uses: borch-ai/.github/.github/actions/setup-build-runner@20229196c8d505071c149c93b4da50f4d1623f89 # v0.9.0
         with:
           build-runner: ${{ inputs.build-runner }}
           task-version: ${{ inputs.task-version }}
@@ -449,7 +449,7 @@ jobs:
       - name: Setup Build Runner
         if: steps.changes.outputs.code != 'false' && env.CI_APP_ID != ''
         id: detect
-        uses: borch-ai/.github/.github/actions/setup-build-runner@ee29b031264bd0c45282c2aa5e427a3cd6f5aceb # v0.6.0
+        uses: borch-ai/.github/.github/actions/setup-build-runner@20229196c8d505071c149c93b4da50f4d1623f89 # v0.9.0
         with:
           build-runner: ${{ inputs.build-runner }}
           task-version: ${{ inputs.task-version }}
